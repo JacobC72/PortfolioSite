@@ -1,0 +1,71 @@
+---
+// Phase 0 placeholder home page. Phase 2 replaces it with the landing scene.
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+
+const entry = await getEntry('site', 'site');
+if (!entry) throw new Error('src/content/site.yaml is missing');
+const site = entry.data;
+
+const personLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  url: site.url,
+  email: `mailto:${site.links.email}`,
+};
+---
+
+<Base title={site.name} description={site.description}>
+  <main>
+    <p class="coords" aria-hidden="true">53.07° N · 4.08° W</p>
+    <h1>{site.name}</h1>
+    <p class="one-liner">{site.oneLiner}</p>
+    <p class="soon">{site.comingSoon}</p>
+    <nav aria-label="Contact">
+      <a href="/cv.pdf" download>{site.marker.downloadCv}</a>
+      <a href={`mailto:${site.links.email}`}>{site.marker.getInTouch}</a>
+    </nav>
+  </main>
+  <script type="application/ld+json" set:html={JSON.stringify(personLd)} />
+</Base>
+
+<style>
+  main {
+    min-height: 100dvh;
+    display: grid;
+    place-content: center;
+    gap: 0.75rem;
+    padding: 2rem 1rem;
+    text-align: center;
+  }
+
+  .coords {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    color: var(--ink-quiet);
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 8vw, 4.5rem);
+    line-height: 1.1;
+  }
+
+  .one-liner,
+  .soon {
+    margin: 0;
+    color: var(--ink-quiet);
+  }
+
+  nav {
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+</style>

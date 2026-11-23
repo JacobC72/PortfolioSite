@@ -1,0 +1,29 @@
+# The content layer of the sky: one entry per constellation.
+# anchor and size are fractions of the camera's sky region (SKY-2).
+# Positions are first guesses; phase 3 tunes them per composition.
+research:
+  label: Research
+  description: "[Placeholder]"
+  anchor: [0.3, 0.35]
+  size: [0.3, 0.3]
+projects:
+  label: Projects
+  description: "[Placeholder]"
+  anchor: [0.72, 0.3]
+  size: [0.25, 0.25]
+beyond:
+  label: Beyond Work
+  description: "[Placeholder]"
+  anchor: [0.6, 0.72]
+  size: [0.25, 0.2]
+writing:
+  label: Writing
+  description: "[Placeholder]"
+  anchor: [0.15, 0.75]
+  size: [0.15, 0.15]
+  hidden: true
+path:
+  label: Path
+  description: "[Placeholder]"
+  anchor: [0.5, 0.5]
+  size: [0.9, 0.15]

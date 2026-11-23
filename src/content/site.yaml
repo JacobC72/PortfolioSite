@@ -1,0 +1,17 @@
+# Site-wide copy. Every visible string outside a content entry lives here.
+name: Jacob Crossley
+oneLiner: "[Placeholder]"
+description: "[Placeholder]"
+url: https://jacobcrossley.co.uk
+marker:
+  lookUp: Look up
+  downloadCv: Download CV
+  getInTouch: Get in touch
+  scrollPrompt: Scroll to look up
+  swipePrompt: Swipe up
+links:
+  email: jacob.crossley@outlook.com
+  linkedin: "[Placeholder]"
+  github: "[Placeholder]"
+plainViewLabel: Plain view
+comingSoon: "[Placeholder]"
