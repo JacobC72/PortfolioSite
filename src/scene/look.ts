@@ -1,0 +1,221 @@
+/**
+ * The baked look of the scene. The dev tuning panel edits a live copy of these values;
+ * its "Copy look" button produces a replacement for LOOK to paste here.
+ * Colours are linear-ish sRGB hex strings; angles are degrees.
+ */
+
+/** One art-directed camera. */
+export interface Composition {
+  /** OS grid easting and northing of the camera, metres. */
+  east: number;
+  north: number;
+  /** Camera height above the ground beneath it, metres. */
+  height: number;
+  /** Compass bearing the camera faces (270 = west). */
+  yaw: number;
+  /** Degrees above the horizon. */
+  pitch: number;
+  /** Vertical field of view. */
+  fov: number;
+  /** Bearing of the aurora's centre, and its width in degrees of azimuth. */
+  auroraAzimuth: number;
+  auroraWidth: number;
+}
+
+export interface Look {
+  /** Sky time used when no ?t= is given (phase 5 switches this to the live time). */
+  heroTime: string;
+  /** Aurora level used when no ?kp= is given. */
+  kp: number;
+  landscape: Composition;
+  portrait: Composition;
+  terrain: {
+    exaggeration: number;
+    /** Colour of the nearest ground, and of the haze it fades into with distance. */
+    near: string;
+    haze: string;
+    /** Haze per kilometre (exponential). */
+    hazeDensity: number;
+    /** 0 = continuous haze; higher values step the haze into silhouette layers. */
+    layering: number;
+    /** Brightness of the faint skylight on slopes facing the sky. */
+    skylight: number;
+    /** A soft key light (moonlight-like) so ridges and cwm walls read: strength, colour, direction. */
+    key: number;
+    keyColour: string;
+    /** Compass bearing the key light comes from, and its elevation, degrees. */
+    keyAzimuth: number;
+    keyElevation: number;
+  };
+  sky: {
+    zenith: string;
+    horizon: string;
+    /** Height of the horizon glow, in degrees. */
+    glowHeight: number;
+  };
+  /** The Gaia Milky Way texture, graded in the sky shader. */
+  milkyWay: {
+    /** Brightness multiplier after the lift is removed. */
+    exposure: number;
+    /** Subtracted before exposure, so the faint all-sky glow drops to black. */
+    lift: number;
+    /** 0 = grey, 1 = Gaia's own colour. */
+    saturation: number;
+    /** Multiplies the colour (a cool cast reads as night). */
+    tint: string;
+  };
+  stars: {
+    /** Brightness of a magnitude 1.5 star; fainter stars scale from it. */
+    brightness: number;
+    /** Size in thousandths of the screen height. */
+    size: number;
+    /** Twinkle strength at the horizon (it fades to a quarter at the zenith). */
+    twinkle: number;
+    /** 0 = white, 1 = full blackbody colour from B−V. */
+    colour: number;
+    /** Extra faint stars along the galactic plane at the high tier (medium and low use a fraction). */
+    extra: number;
+  };
+  lake: {
+    /** 0 = dark water, 1 = a full Fresnel mirror of the sky. */
+    reflectivity: number;
+    /** Multiplies the Fresnel term, so the water reads brighter than physics alone gives from above. */
+    boost: number;
+    /** Ripple strength (distortion of the reflection, in screen fractions). */
+    ripple: number;
+    /**
+     * Sky sheen mixed over the planar reflection (0–1). From above, Glaslyn mirrors the dark
+     * cliffs, which reads as a hole; a sheen of sky makes it read as water.
+     */
+    sheen: number;
+    /** Multiplies the reflection, so the water reads brighter than the ground around it. */
+    brightness: number;
+  };
+  aurora: {
+    /** Overall brightness at Kp 9 (Kp scales it down; below Kp ~2 there is none). */
+    brightness: number;
+    /** Curtains layered one behind another (quality tiers lower this). */
+    ribbons: number;
+    /** Elevation of the curtains' lower edge, degrees: above the ridges, which hide the true horizon here. */
+    base: number;
+  };
+  /** Ground mist: height fog that pools near Glaslyn's level and drifts. */
+  mist: {
+    /** Metres above Glaslyn's water level where the mist is densest. */
+    level: number;
+    /** Metres over which it thins out going up. */
+    thickness: number;
+    /** Density per kilometre of view distance, at the mist level. */
+    density: number;
+    colour: string;
+  };
+  post: {
+    /** Exposure before AgX tone mapping. */
+    exposure: number;
+    /** 0 = none, 1 = strong darkening at the corners. */
+    vignette: number;
+    /** Film grain strength (seeded, frozen in deterministic mode). */
+    grain: number;
+    /** Bloom strength on the brightest stars and the aurora (high tier only). */
+    bloom: number;
+  };
+}
+
+export const LOOK: Look = {
+  // A moonless September night, chosen with `npm run data:hero-time`: the bright Aquila–Cygnus
+  // stretch of the Milky Way rises about 13° right of the summit (the photo has it just right
+  // of the peak). From this WSW view the band stands nearly upright rather than leaning left.
+  heroTime: '2026-09-10T01:30:00Z',
+  kp: 5,
+  // The slope north-east of Glaslyn (SH 620 548), eye 10 m up, about 110 m above the water,
+  // matching the view from the Cambrian Way: the summit a spike over Glaslyn, the Garnedd Ugain
+  // wall rising on the right. From Llydaw (stage 1) the summit sat small and set back between
+  // the Horseshoe walls. No spot east of Glaslyn has the summit out-top every rival, so the
+  // wall stays in frame as part of how Yr Wyddfa looks. First pass; fine-tune with the panel.
+  landscape: {
+    east: 262000,
+    north: 354850,
+    height: 10,
+    yaw: 256,
+    pitch: 8,
+    fov: 55,
+    // Placed artistically (plan decision 6): the real auroral oval sits north, out of this WSW
+    // frame, so the curtains are centred right of the Milky Way, towards north-west.
+    auroraAzimuth: 284,
+    auroraWidth: 60,
+  },
+  portrait: {
+    east: 262000,
+    north: 354850,
+    height: 10,
+    yaw: 257,
+    pitch: 10,
+    fov: 70,
+    auroraAzimuth: 285,
+    auroraWidth: 50,
+  },
+  terrain: {
+    exaggeration: 1,
+    near: '#07080c',
+    haze: '#1a2236',
+    hazeDensity: 0.12,
+    layering: 0,
+    skylight: 0.5,
+    // From the south-west and fairly low: lights the summit's south ridge and the cwm wall
+    // facing the camera, and leaves the Garnedd Ugain face (facing south-east) darker.
+    key: 0.24,
+    keyColour: '#6f86b8',
+    keyAzimuth: 215,
+    keyElevation: 22,
+  },
+  sky: {
+    zenith: '#03050c',
+    horizon: '#1c2740',
+    glowHeight: 18,
+  },
+  milkyWay: {
+    // The texture is sRGB, so its faint glow is tiny in linear light: keep the lift small.
+    exposure: 1.4,
+    lift: 0.012,
+    saturation: 0.7,
+    tint: '#c8d4ff',
+  },
+  stars: {
+    brightness: 2.2,
+    size: 3.4,
+    twinkle: 0.35,
+    colour: 0.6,
+    extra: 60000,
+  },
+  lake: {
+    reflectivity: 1,
+    boost: 3,
+    ripple: 0.004,
+    sheen: 0.8,
+    brightness: 2.4,
+  },
+  aurora: {
+    brightness: 1,
+    ribbons: 3,
+    base: 11,
+  },
+  mist: {
+    level: 15,
+    thickness: 35,
+    density: 0.15,
+    colour: '#141b2b',
+  },
+  post: {
+    exposure: 1.1,
+    vignette: 0.35,
+    grain: 0.025,
+    bloom: 0.25,
+  },
+};
+
+/** Portrait below this aspect ratio (width / height). */
+export const PORTRAIT_BELOW = 1;
+
+export function compositionFor(look: Look, aspect: number): Composition {
+  return aspect < PORTRAIT_BELOW ? look.portrait : look.landscape;
+}

@@ -128,6 +128,13 @@ export const siteSchema = z.object({
   }),
   plainViewLabel: z.string().min(1),
   comingSoon: z.string().min(1),
+  /** Text for the 3D scene (the canvas never renders text itself). */
+  scene: z.object({
+    /** Text alternative for the canvas, read by screen readers. */
+    alt: z.string().min(1),
+    /** Shown when the browser has neither WebGPU nor WebGL 2. */
+    unsupported: z.string().min(1),
+  }),
 });
 
 /** One constellation in the content layer of the sky (SN-1, SN-7). */

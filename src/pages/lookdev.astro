@@ -1,0 +1,39 @@
+---
+// Phase 1 look development: the scene on its own, full screen. Not indexed and not in the
+// sitemap; phase 2 moves the scene onto the home page as the landing.
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Scene from '../scene/Scene';
+
+const entry = await getEntry('site', 'site');
+if (!entry) throw new Error('src/content/site.yaml is missing');
+const site = entry.data;
+---
+
+<Base title={site.name} description={site.description} noindex>
+  <main class="stage">
+    <Scene client:only="react" alt={site.scene.alt} />
+    <noscript><p class="unsupported">{site.scene.unsupported}</p></noscript>
+  </main>
+</Base>
+
+<style>
+  .stage {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--night);
+  }
+
+  .stage :global(.scene) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .unsupported {
+    position: absolute;
+    inset: auto 1rem 2rem;
+    text-align: center;
+    color: var(--ink-quiet);
+  }
+</style>

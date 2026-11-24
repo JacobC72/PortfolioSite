@@ -1,0 +1,37 @@
+/**
+ * The sky dome's colour: a gradient from the zenith to a glow at the horizon, plus the Gaia
+ * Milky Way rotated to the sky time (SKY-1) and the aurora (SKY-4). The stars are their own object.
+ */
+import { asin, atan, cameraPosition, dot, exp, float, max, mix, positionWorld, smoothstep, texture, vec2, vec3 } from 'three/tsl';
+import type { Node } from 'three/webgpu';
+import { aurora } from './aurora';
+import type { Uniforms } from './uniforms';
+
+/** Unit view direction from the camera through this fragment of the dome. */
+export const skyDirection = positionWorld.sub(cameraPosition).normalize();
+
+const LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+/** The graded Milky Way seen along a unit world direction. */
+export function milkyWay(u: Uniforms, direction: Node<'vec3'>) {
+  const g = u.worldToGal.mul(direction);
+  const l = atan(g.y, g.x);
+  const b = asin(g.z.clamp(-1, 1));
+  const uv = vec2(float(0.5).sub(l.div(2 * Math.PI)), float(0.5).add(b.div(Math.PI)));
+  const raw = texture(u.milkyWayMap, uv).rgb;
+  const lifted = max(raw.sub(u.mwLift), 0).mul(u.mwExposure);
+  const graded = mix(vec3(dot(lifted, LUMA)), lifted, u.mwSaturation).mul(u.mwTint);
+  // Extinction: the band fades into the haze over the last few degrees above the horizon.
+  return graded.mul(smoothstep(0, 0.12, direction.y));
+}
+
+/**
+ * Sky colour seen along a unit direction (the dome uses the view direction; the lake's sky-only
+ * reflection its mirror). `ribbons` is the number of aurora curtains (0 leaves the aurora out).
+ */
+export function skyColor(u: Uniforms, direction: Node<'vec3'> = skyDirection, ribbons = 3) {
+  const elevation = max(direction.y, 0).asin();
+  const glow = exp(elevation.div(u.glowHeight).negate());
+  const base = mix(u.skyZenith, u.skyHorizon, glow).add(milkyWay(u, direction));
+  return ribbons > 0 ? base.add(aurora(u, direction, ribbons)) : base;
+}

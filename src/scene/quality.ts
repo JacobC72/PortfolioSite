@@ -1,0 +1,74 @@
+/**
+ * Quality tiers (60 fps laptop, 30 fps mid-range phone).
+ * The first guess comes from the device; a 2-second frame-time probe then steps down a tier
+ * if the median frame rate is under target, at most twice. Tiers never change layout or camera.
+ * `?quality=` forces a tier; deterministic mode fixes it (high unless forced) and skips the probe.
+ */
+import type { QualityTier } from './params';
+
+export interface TierSettings {
+  /** Multiplies the device pixel ratio, after the cap. */
+  renderScale: number;
+  dprCap: number;
+  /** Fraction of the look's faint-star count. */
+  extraStars: number;
+  /** Planar reflection resolution (fraction of the screen); 0 = sky-only reflection. */
+  reflection: number;
+  bloom: boolean;
+  milkyWay: '4k' | '2k';
+  /** Upper limit on aurora curtains. */
+  ribbons: number;
+}
+
+export const TIERS: Record<QualityTier, TierSettings> = {
+  // The lake covers a small part of the frame, so a third-resolution reflection is plenty.
+  high: { renderScale: 1, dprCap: 2, extraStars: 1, reflection: 0.33, bloom: true, milkyWay: '4k', ribbons: 3 },
+  medium: { renderScale: 0.75, dprCap: 1.5, extraStars: 0.42, reflection: 0.25, bloom: false, milkyWay: '4k', ribbons: 2 },
+  low: { renderScale: 0.6, dprCap: 1, extraStars: 0.1, reflection: 0, bloom: false, milkyWay: '2k', ribbons: 2 },
+};
+
+export interface Device {
+  webgpu: boolean;
+  /** Shorter side of the viewport, CSS pixels. */
+  shortSide: number;
+  /** navigator.deviceMemory in GB (Chromium only). */
+  memory?: number | undefined;
+  cores?: number | undefined;
+}
+
+export function isPhone(d: Pick<Device, 'shortSide'>): boolean {
+  return d.shortSide < 600;
+}
+
+/** Starting tier before any frames are measured. */
+export function initialTier(d: Device): QualityTier {
+  const weak = (d.memory !== undefined && d.memory <= 4) || (d.cores !== undefined && d.cores <= 4);
+  if (isPhone(d)) return weak ? 'low' : 'medium';
+  if (weak) return 'medium';
+  return d.webgpu || (d.cores ?? 8) >= 8 ? 'high' : 'medium';
+}
+
+/** Target frame rate the probe checks against (a little under the budget, to allow for noise). */
+export function targetFps(d: Pick<Device, 'shortSide'>): number {
+  return isPhone(d) ? 28 : 55;
+}
+
+export function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const s = [...values].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
+}
+
+/** The tier after a probe: one step down if the median frame rate missed the target. */
+export function afterProbe(tier: QualityTier, frameSeconds: number[], target: number): QualityTier {
+  const fps = 1 / Math.max(median(frameSeconds), 1e-6);
+  if (fps >= target) return tier;
+  return tier === 'high' ? 'medium' : 'low';
+}
+
+/** Device pixel ratio for a tier. */
+export function pixelRatio(tier: QualityTier, devicePixelRatio: number): number {
+  const t = TIERS[tier];
+  return Math.min(devicePixelRatio, t.dprCap) * t.renderScale;
+}

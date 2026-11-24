@@ -1,0 +1,30 @@
+{
+  "source": "OS Terrain 50 (ASCII grid)",
+  "credit": "Contains OS data © Crown copyright and database right 2026",
+  "licence": "Open Government Licence v3.0",
+  "east0": 244000,
+  "north0": 346000,
+  "cell": 50,
+  "cols": 480,
+  "rows": 320,
+  "heightScale": 0.1,
+  "lakes": [
+    {
+      "id": 1,
+      "name": "Llyn Llydaw",
+      "level": 428.8,
+      "cells": 178
+    },
+    {
+      "id": 2,
+      "name": "Glaslyn",
+      "level": 599.6,
+      "cells": 36
+    }
+  ],
+  "highest": {
+    "metres": 1080.699951171875,
+    "east": 260950,
+    "north": 354350
+  }
+}

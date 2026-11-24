@@ -19,3 +19,19 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+
+  # SKY-7: two loads with the same ?t=&seed=&kp= must give identical pixels. Visual baselines
+  # are platform-specific and checked locally, so only the determinism test runs here.
+  determinism:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:determinism
+        env:
+          CI: true

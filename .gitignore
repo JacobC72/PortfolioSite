@@ -10,5 +10,12 @@ dist/
 # The CV is kept out of the repo.
 *CV.pdf
 
+# Raw downloads for the data scripts (scripts/data); only derived files in public/scene are committed.
+data/raw/
+
+# Playwright output (baselines live in tests/e2e/*-snapshots and are committed).
+test-results/
+playwright-report/
+
 # Reference images are third-party (Google Earth, stock); kept locally.
 docs/reference/

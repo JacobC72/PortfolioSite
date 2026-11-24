@@ -59,18 +59,27 @@ describe('path schema', () => {
 });
 
 describe('site schema', () => {
+  const site = {
+    name: 'n',
+    oneLiner: 'o',
+    description: 'd',
+    url: 'https://example.com',
+    marker: { lookUp: 'a', downloadCv: 'b', getInTouch: 'c', scrollPrompt: 'd', swipePrompt: 'e' },
+    links: { email: 'a@b.co', linkedin: '', github: '' },
+    plainViewLabel: 'p',
+    comingSoon: 'c',
+    scene: { alt: 'A night sky over a mountain', unsupported: 'Your browser cannot show the scene' },
+  };
+
   it('rejects an invalid email', () => {
-    const site = {
-      name: 'n',
-      oneLiner: 'o',
-      description: 'd',
-      url: 'https://example.com',
-      marker: { lookUp: 'a', downloadCv: 'b', getInTouch: 'c', scrollPrompt: 'd', swipePrompt: 'e' },
-      links: { email: 'not-an-email', linkedin: '', github: '' },
-      plainViewLabel: 'p',
-      comingSoon: 'c',
-    };
-    expect(siteSchema.safeParse(site).success).toBe(false);
-    expect(siteSchema.safeParse({ ...site, links: { ...site.links, email: 'a@b.co' } }).success).toBe(true);
+    expect(siteSchema.safeParse(site).success).toBe(true);
+    expect(siteSchema.safeParse({ ...site, links: { ...site.links, email: 'not-an-email' } }).success).toBe(false);
+  });
+
+  it('requires the scene text alternative and fallback message', () => {
+    expect(siteSchema.safeParse({ ...site, scene: { alt: '', unsupported: 'u' } }).success).toBe(false);
+    expect(siteSchema.safeParse({ ...site, scene: { alt: 'a' } }).success).toBe(false);
+    const { scene: _scene, ...withoutScene } = site;
+    expect(siteSchema.safeParse(withoutScene).success).toBe(false);
   });
 });
