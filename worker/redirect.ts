@@ -1,7 +1,11 @@
-/** Returns the apex URL for a www request, or null when no redirect is needed. */
-export function wwwToApex(url: URL): string | null {
-  if (!url.hostname.startsWith('www.')) return null;
+/**
+ * Returns the canonical URL for a request (https, no www), or null when the request
+ * is already canonical. Path and query are kept.
+ */
+export function canonicalRedirect(url: URL): string | null {
   const target = new URL(url);
-  target.hostname = url.hostname.slice('www.'.length);
-  return target.toString();
+  target.protocol = 'https:';
+  if (target.hostname.startsWith('www.')) target.hostname = target.hostname.slice('www.'.length);
+  const result = target.toString();
+  return result === url.toString() ? null : result;
 }

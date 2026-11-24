@@ -13,6 +13,10 @@
     // The Worker must see every request so it can redirect www, including asset paths.
     "run_worker_first": true
   },
+  // With routes set, Wrangler turns workers.dev (and with it branch preview URLs) off unless
+  // these are explicit. Previews are how each phase is reviewed, so keep both on.
+  "workers_dev": true,
+  "preview_urls": true,
   // Cloudflare creates the DNS records and certificates for these on deploy.
   "routes": [
     { "pattern": "jacobcrossley.co.uk", "custom_domain": true },

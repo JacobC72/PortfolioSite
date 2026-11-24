@@ -1,22 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import worker from '../worker/index';
-import { wwwToApex } from '../worker/redirect';
+import { canonicalRedirect } from '../worker/redirect';
 
-describe('www redirect', () => {
-  it('sends www to the apex, keeping path and query', () => {
-    expect(wwwToApex(new URL('https://www.jacobcrossley.co.uk/research/x?ref=a'))).toBe(
-      'https://jacobcrossley.co.uk/research/x?ref=a',
-    );
+describe('canonical redirect', () => {
+  it.each([
+    ['https://www.jacobcrossley.co.uk/research/x?ref=a', 'https://jacobcrossley.co.uk/research/x?ref=a'],
+    ['http://jacobcrossley.co.uk/plain', 'https://jacobcrossley.co.uk/plain'],
+    ['http://www.jacobcrossley.co.uk/', 'https://jacobcrossley.co.uk/'],
+    ['http://portfolio.jacob-crossley.workers.dev/', 'https://portfolio.jacob-crossley.workers.dev/'],
+  ])('sends %s to %s', (from, to) => {
+    expect(canonicalRedirect(new URL(from))).toBe(to);
   });
 
-  it('leaves the apex and workers.dev alone', () => {
-    expect(wwwToApex(new URL('https://jacobcrossley.co.uk/'))).toBeNull();
-    expect(wwwToApex(new URL('https://portfolio.jacob-crossley.workers.dev/'))).toBeNull();
+  it('leaves canonical URLs alone', () => {
+    expect(canonicalRedirect(new URL('https://jacobcrossley.co.uk/'))).toBeNull();
+    expect(canonicalRedirect(new URL('https://jacobcrossley.co.uk/cv.pdf?ref=a'))).toBeNull();
+    expect(canonicalRedirect(new URL('https://portfolio.jacob-crossley.workers.dev/'))).toBeNull();
   });
 
-  it('worker answers www with a 301 and serves assets otherwise', async () => {
+  it('worker answers with a 301 and serves assets otherwise', async () => {
     const env = { ASSETS: { fetch: async () => new Response('site') } };
-    const redirect = await worker.fetch(new Request('https://www.jacobcrossley.co.uk/plain'), env);
+    const redirect = await worker.fetch(new Request('http://www.jacobcrossley.co.uk/plain'), env);
     expect(redirect.status).toBe(301);
     expect(redirect.headers.get('location')).toBe('https://jacobcrossley.co.uk/plain');
 
