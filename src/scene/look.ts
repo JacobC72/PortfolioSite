@@ -20,6 +20,11 @@ export interface Composition {
   /** Bearing of the aurora's centre, and its width in degrees of azimuth. */
   auroraAzimuth: number;
   auroraWidth: number;
+  /**
+   * Elevation of the curtains' lower edge, degrees: just under the ridge behind them, so they
+   * rise from behind it. Per composition, since each frames a different stretch of ridge.
+   */
+  auroraBase: number;
 }
 
 export interface Look {
@@ -63,6 +68,16 @@ export interface Look {
     saturation: number;
     /** Multiplies the colour (a cool cast reads as night). */
     tint: string;
+    /**
+     * An astrophoto colour ramp by brightness, replacing Gaia's near-grey colour: the faint outer
+     * glow takes `glow`, the bright core `core` (brightness is kept; only the hue changes).
+     */
+    glow: string;
+    core: string;
+    /** Brightness (after exposure) at which the colour has fully turned to `core`. */
+    coreLevel: number;
+    /** 0 = Gaia's colour (graded by saturation and tint), 1 = the full ramp. */
+    colourise: number;
   };
   stars: {
     /** Brightness of a magnitude 1.5 star; fainter stars scale from it. */
@@ -96,8 +111,6 @@ export interface Look {
     brightness: number;
     /** Curtains layered one behind another (quality tiers lower this). */
     ribbons: number;
-    /** Elevation of the curtains' lower edge, degrees: above the ridges, which hide the true horizon here. */
-    base: number;
   };
   /** Ground mist: height fog that pools near Glaslyn's level and drifts. */
   mist: {
@@ -122,37 +135,40 @@ export interface Look {
 }
 
 export const LOOK: Look = {
-  // A moonless September night, chosen with `npm run data:hero-time`: the bright Aquila–Cygnus
-  // stretch of the Milky Way rises about 13° right of the summit (the photo has it just right
-  // of the peak). From this WSW view the band stands nearly upright rather than leaning left.
-  heroTime: '2026-09-10T01:30:00Z',
+  // New moon, 12 August 2026, chosen with `npm run data:hero-time -- --left` (phase 1b): the
+  // bright Sagittarius–Scutum stretch of the Milky Way rises upright about 16° left of the
+  // summit (bearing 228°; the summit is at 244.5°).
+  heroTime: '2026-08-12T00:30:00Z',
   kp: 5,
-  // The slope north-east of Glaslyn (SH 620 548), eye 10 m up, about 110 m above the water,
-  // matching the view from the Cambrian Way: the summit a spike over Glaslyn, the Garnedd Ugain
-  // wall rising on the right. From Llydaw (stage 1) the summit sat small and set back between
-  // the Horseshoe walls. No spot east of Glaslyn has the summit out-top every rival, so the
-  // wall stays in frame as part of how Yr Wyddfa looks. First pass; fine-tune with the panel.
+  // The slope north-east of Glaslyn (SH 620 548), eye 10 m up, about 110 m above the water.
+  // Phase 1b turned the view left, away from Crib Goch, to match docs/reference/new-angle.png:
+  // the summit sits about 70% across, the near Garnedd Ugain flank (too bright and too close
+  // at yaw 256) is down to a sliver at the right edge, and a low ridge runs across the left
+  // under open sky. The aurora is placed for looks, not physics: in that open sky, left of the
+  // Milky Way, rising from behind the ridge.
   landscape: {
     east: 262000,
     north: 354850,
     height: 10,
-    yaw: 256,
+    yaw: 226,
     pitch: 8,
     fov: 55,
-    // Placed artistically (plan decision 6): the real auroral oval sits north, out of this WSW
-    // frame, so the curtains are centred right of the Milky Way, towards north-west.
-    auroraAzimuth: 284,
-    auroraWidth: 60,
+    auroraAzimuth: 203,
+    auroraWidth: 40,
+    auroraBase: 2,
   },
+  // Narrower frame: turned a little further left so the summit still sits right of centre, with
+  // the aurora glowing from behind the ridge under the Milky Way (no room for it beside the band).
   portrait: {
     east: 262000,
     north: 354850,
     height: 10,
-    yaw: 257,
+    yaw: 236,
     pitch: 10,
     fov: 70,
-    auroraAzimuth: 285,
-    auroraWidth: 50,
+    auroraAzimuth: 225,
+    auroraWidth: 22,
+    auroraBase: 6,
   },
   terrain: {
     exaggeration: 1,
@@ -176,9 +192,14 @@ export const LOOK: Look = {
   milkyWay: {
     // The texture is sRGB, so its faint glow is tiny in linear light: keep the lift small.
     exposure: 1.4,
-    lift: 0.012,
+    lift: 0.028,
     saturation: 0.7,
     tint: '#c8d4ff',
+    // Colourful, a little purple, not grey.
+    glow: '#7c5ccc',
+    core: '#ffc8dc',
+    coreLevel: 0.35,
+    colourise: 0.65,
   },
   stars: {
     brightness: 2.2,
@@ -197,7 +218,6 @@ export const LOOK: Look = {
   aurora: {
     brightness: 1,
     ribbons: 3,
-    base: 11,
   },
   mist: {
     level: 15,

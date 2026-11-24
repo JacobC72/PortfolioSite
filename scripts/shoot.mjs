@@ -1,6 +1,6 @@
 // Screenshots the scene at laptop and phone sizes in deterministic mode (SKY-7).
 // Usage: node scripts/shoot.mjs [baseUrl] [query] [outDir]
-//   e.g. node scripts/shoot.mjs http://localhost:4321 "t=2026-09-10T01:30:00Z&seed=1&kp=5"
+//   e.g. node scripts/shoot.mjs http://localhost:4321 "t=2026-08-12T00:30:00Z&seed=1&kp=5"
 //   (the default query uses look.ts's hero time)
 // Uses the real GPU (headed launch options), so frames look as they do in a browser.
 import { readFileSync } from 'node:fs';

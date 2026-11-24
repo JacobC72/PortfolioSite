@@ -20,11 +20,14 @@ export interface TierSettings {
   ribbons: number;
 }
 
+// Every tier renders at full resolution (Phase 1b, "Crisp at every tier"): stars are single
+// pixels, so upscaling blurs them. Tiers save cost through scene detail instead; the low tier's
+// lower cap only matters on high-density phones (3× renders at 1.5×).
 export const TIERS: Record<QualityTier, TierSettings> = {
   // The lake covers a small part of the frame, so a third-resolution reflection is plenty.
   high: { renderScale: 1, dprCap: 2, extraStars: 1, reflection: 0.33, bloom: true, milkyWay: '4k', ribbons: 3 },
-  medium: { renderScale: 0.75, dprCap: 1.5, extraStars: 0.42, reflection: 0.25, bloom: false, milkyWay: '4k', ribbons: 2 },
-  low: { renderScale: 0.6, dprCap: 1, extraStars: 0.1, reflection: 0, bloom: false, milkyWay: '2k', ribbons: 2 },
+  medium: { renderScale: 1, dprCap: 2, extraStars: 0.42, reflection: 0.25, bloom: false, milkyWay: '4k', ribbons: 2 },
+  low: { renderScale: 1, dprCap: 1.5, extraStars: 0.1, reflection: 0, bloom: false, milkyWay: '2k', ribbons: 2 },
 };
 
 export interface Device {

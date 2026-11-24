@@ -29,9 +29,16 @@ describe('quality tiers', () => {
     expect(afterProbe('high', frames, 55)).toBe('high');
   });
 
-  it('caps and scales the pixel ratio per tier', () => {
+  it('caps the pixel ratio per tier', () => {
     expect(pixelRatio('high', 3)).toBe(2);
-    expect(pixelRatio('medium', 3)).toBeCloseTo(1.125);
-    expect(pixelRatio('low', 1)).toBeCloseTo(0.6);
+    expect(pixelRatio('medium', 3)).toBe(2);
+    expect(pixelRatio('low', 3)).toBe(1.5);
+  });
+
+  it('never renders below the device pixel ratio on a 1× or 1.5× screen (crisp at every tier)', () => {
+    for (const tier of ['high', 'medium', 'low'] as const) {
+      expect(pixelRatio(tier, 1)).toBe(1);
+      expect(pixelRatio(tier, 1.5)).toBe(1.5);
+    }
   });
 });

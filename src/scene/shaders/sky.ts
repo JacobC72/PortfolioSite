@@ -20,7 +20,12 @@ export function milkyWay(u: Uniforms, direction: Node<'vec3'>) {
   const uv = vec2(float(0.5).sub(l.div(2 * Math.PI)), float(0.5).add(b.div(Math.PI)));
   const raw = texture(u.milkyWayMap, uv).rgb;
   const lifted = max(raw.sub(u.mwLift), 0).mul(u.mwExposure);
-  const graded = mix(vec3(dot(lifted, LUMA)), lifted, u.mwSaturation).mul(u.mwTint);
+  const luma = dot(lifted, LUMA);
+  const gaia = mix(vec3(luma), lifted, u.mwSaturation).mul(u.mwTint);
+  // Astrophoto ramp: hue from the faint glow's colour to the core's, by brightness. Each colour
+  // is divided by its own luma, so the ramp changes hue without changing brightness.
+  const hue = mix(u.mwGlow.div(dot(u.mwGlow, LUMA)), u.mwCore.div(dot(u.mwCore, LUMA)), smoothstep(0, u.mwCoreLevel, luma));
+  const graded = mix(gaia, hue.mul(luma), u.mwColourise);
   // Extinction: the band fades into the haze over the last few degrees above the horizon.
   return graded.mul(smoothstep(0, 0.12, direction.y));
 }

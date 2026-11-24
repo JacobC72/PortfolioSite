@@ -48,6 +48,10 @@ export function createUniforms(look: Look) {
     mwLift: uniform(0),
     mwSaturation: uniform(1),
     mwTint: colorUniform(),
+    mwGlow: colorUniform(),
+    mwCore: colorUniform(),
+    mwCoreLevel: uniform(1),
+    mwColourise: uniform(0),
     starBrightness: uniform(1),
     starSize: uniform(2),
     twinkle: uniform(0),
@@ -122,13 +126,16 @@ export function applyLook(u: Uniforms, look: Look): void {
   u.mwLift.value = look.milkyWay.lift;
   u.mwSaturation.value = look.milkyWay.saturation;
   setColor(u.mwTint, look.milkyWay.tint);
+  setColor(u.mwGlow, look.milkyWay.glow);
+  setColor(u.mwCore, look.milkyWay.core);
+  u.mwCoreLevel.value = look.milkyWay.coreLevel;
+  u.mwColourise.value = look.milkyWay.colourise;
   u.starBrightness.value = look.stars.brightness;
   u.starSize.value = look.stars.size;
   u.twinkle.value = look.stars.twinkle;
   u.starColour.value = look.stars.colour;
   u.kp.value = look.kp;
   u.auroraBrightness.value = look.aurora.brightness;
-  u.auroraBase.value = (look.aurora.base * Math.PI) / 180;
   u.lakeBoost.value = look.lake.boost;
   u.ripple.value = look.lake.ripple;
   u.sheen.value = look.lake.sheen;

@@ -16,9 +16,13 @@ async function frame(page: Page, query = ''): Promise<Buffer> {
   return page.locator('canvas').screenshot();
 }
 
-// The low tier, because CI renders on the CPU (SwiftShader), where the high tier takes minutes
-// per frame. Determinism doesn't depend on the tier: every tier is fixed in deterministic mode.
+// The low tier at half the viewport size, because CI renders on the CPU (SwiftShader), where a
+// full-resolution frame takes minutes (every tier renders at full resolution since phase 1b).
+// Determinism depends on neither: every tier is fixed in deterministic mode, and halving both
+// sides keeps the aspect ratio, so the composition is the same.
 test('the same parameters give the same frame on every load @determinism', async ({ page }) => {
+  const size = page.viewportSize();
+  if (size) await page.setViewportSize({ width: Math.round(size.width / 2), height: Math.round(size.height / 2) });
   const first = await frame(page, '&quality=low');
   const second = await frame(page, '&quality=low');
   expect(second.equals(first)).toBe(true);

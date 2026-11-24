@@ -18,7 +18,9 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 120_000,
   // toHaveScreenshot shoots until two frames match; a full frame can take seconds without a fast GPU.
-  expect: { timeout: 60_000, toHaveScreenshot: { maxDiffPixelRatio: 0.002 } },
+  // threshold: per-pixel colour tolerance. Playwright's default (0.2) let the Milky Way's shift
+  // from grey to purple pass as unchanged; 0.05 still absorbs GPU rounding.
+  expect: { timeout: 60_000, toHaveScreenshot: { maxDiffPixelRatio: 0.002, threshold: 0.05 } },
   snapshotPathTemplate: '{testDir}/__screenshots__/{platform}/{projectName}/{arg}{ext}',
   use: { baseURL: `http://localhost:${PORT}`, launchOptions: { args } },
   projects: [

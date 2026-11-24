@@ -148,6 +148,7 @@ function World({ store, terrain, catalogue, tier, onTier }: WorldProps) {
     camera.rotation.set(c.pitch * DEG, -c.yaw * DEG, 0, 'YXZ');
     u.auroraAzimuth.value = c.auroraAzimuth * DEG;
     u.auroraWidth.value = c.auroraWidth * DEG;
+    u.auroraBase.value = c.auroraBase * DEG;
     if (camera.fov !== c.fov) {
       camera.fov = c.fov;
       camera.updateProjectionMatrix();

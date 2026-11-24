@@ -20,8 +20,9 @@ const COMPOSITION_RANGES: Record<keyof Composition, Range> = {
   yaw: { min: 180, max: 360, step: 0.5 },
   pitch: { min: -20, max: 60, step: 0.25 },
   fov: { min: 15, max: 100, step: 0.5 },
-  auroraAzimuth: { min: 200, max: 400, step: 1 },
+  auroraAzimuth: { min: 120, max: 400, step: 1 },
   auroraWidth: { min: 10, max: 180, step: 1 },
+  auroraBase: { min: -5, max: 30, step: 0.25 },
 };
 
 const RANGES: Record<string, Range> = {
@@ -47,7 +48,6 @@ const RANGES: Record<string, Range> = {
   keyAzimuth: { min: 0, max: 360, step: 1 },
   keyElevation: { min: 0, max: 90, step: 1 },
   ribbons: { min: 0, max: 4, step: 1 },
-  base: { min: 0, max: 30, step: 0.25 },
   level: { min: -20, max: 200, step: 1 },
   thickness: { min: 5, max: 300, step: 1 },
   density: { min: 0, max: 3, step: 0.01 },
