@@ -27,7 +27,7 @@
     "compare:reference": "node scripts/compare-reference.mjs",
     "test:e2e": "playwright test",
     "test:e2e:determinism": "playwright test --grep @determinism",
-    "test:e2e:ci": "playwright test --grep \"@determinism|@landing\"",
+    "test:e2e:ci": "playwright test --grep \"@determinism|@landing\" --max-failures=1",
     "ci": "npm run lint && npm run check && npm test && npm run build"
   },
   "dependencies": {
