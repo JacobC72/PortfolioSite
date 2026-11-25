@@ -1,0 +1,163 @@
+---
+/**
+ * The marker's text (LS-6), painted onto the signpost's boards. The signpost itself is an image
+ * on a card in the 3D scene (src/scene/objects/signpost.ts); this layer covers the same
+ * rectangle, so the text sits on the boards over the poster too, with no JavaScript. Once the
+ * scene runs, the landing script maps this layer onto the card's projected corners every frame,
+ * so the text follows the card when the view tilts or shifts.
+ *
+ * Board positions come from src/scene/signpost.ts (image pixels); placements from look.ts.
+ * Every string comes from site.yaml.
+ */
+import type { Site } from '../content/schemas';
+import { LOOK } from '../scene/look';
+import { BOARDS, SIGNPOST_IMAGE, type Board, type SignPlacement } from '../scene/signpost';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const { width: W, height: H } = SIGNPOST_IMAGE;
+
+/** Absolute position of a board's text area, as percentages of the image. */
+const box = (b: Board) =>
+  `left:${(b.x / W) * 100}%;top:${(b.y / H) * 100}%;width:${(b.w / W) * 100}%;height:${(b.h / H) * 100}%;rotate:${b.angle}deg`;
+
+const vars = (p: SignPlacement, prefix: string) =>
+  `--${prefix}-x:${p.signX};--${prefix}-top:${p.signTop};--${prefix}-h:${p.signHeight}`;
+const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect:${W / H}`;
+---
+
+<div class="sign" style={style} data-sign>
+  <header class="board name" style={box(BOARDS.name)}>
+    <h1>{site.name}</h1>
+    <p>{site.oneLiner}</p>
+  </header>
+  <nav aria-label={site.name}>
+    <a class="board arm" style={box(BOARDS.cv)} href="/cv.pdf" download>{site.marker.downloadCv}</a>
+    <button type="button" class="board arm primary" style={box(BOARDS.lookUp)} data-look-up>
+      {site.marker.lookUp}
+      <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 13 V2 M1.5 6 L6 1.5 L10.5 6" /></svg>
+    </button>
+    <a class="board arm small" style={box(BOARDS.contact)} href={`mailto:${site.links.email}`}>{site.marker.getInTouch}</a>
+  </nav>
+</div>
+
+<style>
+  /*
+   * The layer covers the card's rest rectangle: centred at signX, top edge at signTop, height
+   * signHeight (fractions of the stage, the nearest size container), at the image's aspect.
+   */
+  .sign {
+    --x: var(--l-x);
+    --top: var(--l-top);
+    --h: var(--l-h);
+    position: absolute;
+    left: calc(var(--x) * 100cqw - var(--h) * var(--aspect) * 50cqh);
+    top: calc(var(--top) * 100cqh);
+    height: calc(var(--h) * 100cqh);
+    aspect-ratio: var(--aspect);
+    container-type: size;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  @media (orientation: portrait) {
+    .sign {
+      --x: var(--p-x);
+      --top: var(--p-top);
+      --h: var(--p-h);
+    }
+  }
+
+  /*
+   * Painted lettering. Sizes are in image pixels (1200 = the image's height), via cqh. The text
+   * is weathered cream paint, a touch translucent so the grain shows through, with a dark lower
+   * edge as if slightly raised. It never glows.
+   */
+  .board {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgb(228 214 184 / 0.88);
+    font-family: var(--font-display);
+    text-shadow:
+      0 0.05em 0 rgb(0 0 0 / 0.55),
+      0 0 0.3em rgb(0 0 0 / 0.35);
+    text-decoration: none;
+    white-space: nowrap;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .name {
+    flex-direction: column;
+    gap: calc(8 / 1200 * 100cqh);
+    cursor: auto;
+  }
+
+  .name h1 {
+    margin: 0;
+    font-weight: 400;
+    font-size: calc(50 / 1200 * 100cqh);
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+  }
+
+  .name p {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: calc(22 / 1200 * 100cqh);
+    color: rgb(232 216 184 / 0.85);
+  }
+
+  .arm {
+    font-size: calc(30 / 1200 * 100cqh);
+    letter-spacing: 0.04em;
+    /* The text sits a little towards the post end, away from the arm's point. */
+    padding-right: calc(10 / 1200 * 100cqh);
+  }
+
+  .arm.small {
+    font-size: calc(25 / 1200 * 100cqh);
+    padding: 0 0 0 calc(12 / 1200 * 100cqh);
+  }
+
+  /* Look up: the primary exit, in lantern amber on the lantern-lit board. */
+  .primary {
+    gap: 0.35em;
+    color: rgb(250 196 112 / 0.95);
+    font-weight: 600;
+  }
+
+  .primary svg {
+    width: 0.55em;
+    height: 0.7em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0.05em 0 rgb(0 0 0 / 0.55));
+  }
+
+  .arm:hover {
+    color: rgb(255 240 212);
+  }
+
+  .primary:hover {
+    color: rgb(255 214 140);
+  }
+
+  .board:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+</style>

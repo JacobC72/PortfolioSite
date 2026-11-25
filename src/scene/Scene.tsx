@@ -8,11 +8,13 @@
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { PerspectiveCamera, WebGPURenderer } from 'three/webgpu';
+import { type Mesh, PerspectiveCamera, Vector3, WebGPURenderer } from 'three/webgpu';
 import type { Star } from './data/stars';
 import { heightAt, gridToWorld, type Terrain } from './data/terrain';
+import { SCENE_FAILED, SCENE_READY } from './events';
 import { compositionFor } from './look';
 import { buildLakes } from './objects/lake';
+import { buildSignpost, loadSignpost } from './objects/signpost';
 import { buildSky } from './objects/sky';
 import { buildStars } from './objects/stars';
 import { buildTerrain } from './objects/terrain';
@@ -21,6 +23,8 @@ import PerfOverlay from './PerfOverlay';
 import Post from './Post';
 import { afterProbe, initialTier, pixelRatio, targetFps, TIERS } from './quality';
 import { setSkyTime } from './shaders/uniforms';
+import { cardInCamera } from './signpost';
+import { getView } from './view';
 import { createStore, loadMilkyWay, loadStars, loadTerrain, type SceneStore } from './store';
 
 const TuningPanel = import.meta.env.DEV ? lazy(() => import('./dev/TuningPanel')) : null;
@@ -63,14 +67,16 @@ export default function Scene({ alt }: SceneProps) {
     [],
   );
   const [tier, setTier] = useState<QualityTier>(() => startingTier(store));
+  const card = useMemo(() => buildSignpost(store.uniforms), [store]);
   const [data, setData] = useState<{ terrain: Terrain; stars: Star[] } | null>(null);
   useEffect(() => {
     // The Milky Way size is chosen once, from the starting tier.
     const small = TIERS[startingTier(store)].milkyWay === '2k';
-    void Promise.all([loadTerrain(), loadStars(), loadMilkyWay(store.uniforms.milkyWayMap, small)]).then(([terrain, stars]) =>
-      setData({ terrain, stars }),
+    // The signpost is part of the first frame (and of the poster taken from it), so wait for it.
+    void Promise.all([loadTerrain(), loadStars(), loadMilkyWay(store.uniforms.milkyWayMap, small), loadSignpost(card)]).then(
+      ([terrain, stars]) => setData({ terrain, stars }),
     );
-  }, [store]);
+  }, [store, card]);
   store.stats.tier = tier;
 
   return (
@@ -78,14 +84,20 @@ export default function Scene({ alt }: SceneProps) {
       <Canvas
         gl={async (props) => {
           const renderer = new WebGPURenderer({ ...(props as object), antialias: true });
-          await renderer.init();
+          try {
+            await renderer.init();
+          } catch (e) {
+            // Neither WebGPU nor WebGL 2: the landing keeps its poster and says so (LS-1).
+            window.dispatchEvent(new Event(SCENE_FAILED));
+            throw e;
+          }
           store.stats.backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2';
           return renderer;
         }}
         camera={{ near: 5, far: 90000, fov: 42 }}
         dpr={pixelRatio(tier, window.devicePixelRatio)}
       >
-        {data && <World store={store} terrain={data.terrain} catalogue={data.stars} tier={tier} onTier={setTier} />}
+        {data && <World store={store} terrain={data.terrain} catalogue={data.stars} card={card.mesh} tier={tier} onTier={setTier} />}
       </Canvas>
       {store.params.perf && <PerfOverlay stats={store.stats} />}
       {TuningPanel && (
@@ -101,11 +113,20 @@ interface WorldProps {
   store: SceneStore;
   terrain: Terrain;
   catalogue: Star[];
+  /** The signpost card, placed in front of the camera every frame. */
+  card: Mesh;
   tier: QualityTier;
   onTier: (t: QualityTier) => void;
 }
 
-function World({ store, terrain, catalogue, tier, onTier }: WorldProps) {
+/** The card's corners in its own frame (top left, top right, bottom right, bottom left). */
+const CARD_CORNERS = [new Vector3(-0.5, 0.5, 0), new Vector3(0.5, 0.5, 0), new Vector3(0.5, -0.5, 0), new Vector3(-0.5, -0.5, 0)];
+const scratch = new Vector3();
+/** Parallax at full offset: metres of camera shift, and degrees of turn. */
+const PARALLAX_STEP = 0.35;
+const PARALLAX_TURN = 0.8;
+
+function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
   const u = store.uniforms;
   const settings = TIERS[tier];
   const ribbons = Math.min(store.look.aurora.ribbons, settings.ribbons);
@@ -149,13 +170,55 @@ function World({ store, terrain, catalogue, tier, onTier }: WorldProps) {
     u.auroraAzimuth.value = c.auroraAzimuth * DEG;
     u.auroraWidth.value = c.auroraWidth * DEG;
     u.auroraBase.value = c.auroraBase * DEG;
-    if (camera.fov !== c.fov) {
+    // The aspect is kept in step here too: React Three Fiber applies a resize to the camera a
+    // frame or more late, and the signpost's text must match the card from the first frame.
+    const aspect = size.width / size.height;
+    if (camera.fov !== c.fov || camera.aspect !== aspect) {
       camera.fov = c.fov;
+      camera.aspect = aspect;
       camera.updateProjectionMatrix();
     }
     sky.position.copy(camera.position);
 
-    if (++frames.current === 3) window.__sceneReady = true;
+    // The signpost card: fixed in the world in front of the resting camera, so it covers the
+    // composition's rectangle at rest and moves with everything else when the view moves.
+    const local = cardInCamera(c, c.fov, aspect);
+    card.position.set(local.x, local.y, local.z).applyQuaternion(camera.quaternion).add(camera.position);
+    card.quaternion.copy(camera.quaternion);
+    card.scale.set(local.width, local.height, 1);
+
+    // Look up (LU-1, LU-2): the page eases `lift` from 0 (ground) to 1 (sky); the camera tilts
+    // by it, and the stars brighten a little as if the eyes were adjusting to the dark.
+    const view = getView();
+    const pitch = c.pitch + (c.skyPitch - c.pitch) * view.lift;
+    // LS-5: parallax is a small step sideways and up (so the near signpost moves against the far
+    // mountains) plus a slight turn, like looking through a window.
+    camera.rotation.set(
+      (pitch - view.parallaxY * PARALLAX_TURN * 0.6) * DEG,
+      (-c.yaw - view.parallaxX * PARALLAX_TURN) * DEG,
+      0,
+      'YXZ',
+    );
+    scratch.set(view.parallaxX * PARALLAX_STEP, -view.parallaxY * PARALLAX_STEP * 0.5, 0).applyQuaternion(camera.quaternion);
+    camera.position.add(scratch);
+    u.starBoost.value = 1 + (store.look.lookUp.starBoost - 1) * view.lift;
+
+    // Tell the page where the card is on screen, so the HTML text stays on its boards.
+    if (view.onSign) {
+      camera.updateMatrixWorld();
+      card.updateMatrixWorld();
+      const quad: number[] = [];
+      for (const corner of CARD_CORNERS) {
+        scratch.copy(corner).applyMatrix4(card.matrixWorld).project(camera);
+        quad.push(((scratch.x + 1) / 2) * size.width, ((1 - scratch.y) / 2) * size.height);
+      }
+      view.onSign(quad);
+    }
+
+    if (++frames.current === 3) {
+      window.__sceneReady = true;
+      window.dispatchEvent(new Event(SCENE_READY));
+    }
 
     // Frame-time probe: not in deterministic mode, not when a tier is forced.
     const pr = probe.current;
@@ -179,6 +242,7 @@ function World({ store, terrain, catalogue, tier, onTier }: WorldProps) {
       <primitive object={stars} />
       <primitive object={ground} />
       <primitive object={lakes} />
+      <primitive object={card} />
       <Post u={u} withBloom={settings.bloom} />
     </>
   );

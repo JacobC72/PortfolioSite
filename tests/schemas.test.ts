@@ -64,12 +64,17 @@ describe('site schema', () => {
     oneLiner: 'o',
     description: 'd',
     url: 'https://example.com',
-    marker: { lookUp: 'a', downloadCv: 'b', getInTouch: 'c', scrollPrompt: 'd', swipePrompt: 'e' },
+    marker: { lookUp: 'a', lookDown: 'f', downloadCv: 'b', getInTouch: 'c', scrollPrompt: 'd', swipePrompt: 'e' },
     links: { email: 'a@b.co', linkedin: '', github: '' },
     plainViewLabel: 'p',
-    comingSoon: 'c',
     scene: { alt: 'A night sky over a mountain', unsupported: 'Your browser cannot show the scene' },
   };
+
+  it('requires the look-down label (LU-2)', () => {
+    const { lookDown: _lookDown, ...marker } = site.marker;
+    expect(siteSchema.safeParse({ ...site, marker }).success).toBe(false);
+    expect(siteSchema.safeParse({ ...site, marker: { ...site.marker, lookDown: '' } }).success).toBe(false);
+  });
 
   it('rejects an invalid email', () => {
     expect(siteSchema.safeParse(site).success).toBe(true);

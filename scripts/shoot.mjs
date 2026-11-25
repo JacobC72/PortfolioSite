@@ -1,5 +1,7 @@
 // Screenshots the scene at laptop and phone sizes in deterministic mode (SKY-7).
-// Usage: node scripts/shoot.mjs [baseUrl] [query] [outDir]
+// Usage: node scripts/shoot.mjs [baseUrl|serve] [query] [outDir] [path] [key]
+//   "serve" (the default) runs astro preview on the current build for this run only.
+//   path defaults to /lookdev; key (e.g. ArrowUp) is pressed once the scene is showing.
 //   e.g. node scripts/shoot.mjs http://localhost:4321 "t=2026-08-12T00:30:00Z&seed=1&kp=5"
 //   (the default query uses look.ts's hero time)
 // Uses the real GPU (headed launch options), so frames look as they do in a browser.
@@ -7,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
+import { withPreview } from './serve.mjs';
 
 export const VIEWPORTS = {
   laptop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
@@ -22,7 +25,7 @@ function heroTime() {
 
 export const DEFAULT_QUERY = `t=${heroTime()}&seed=1&kp=5`;
 
-export async function shoot(base, query, outDir, path = '/lookdev') {
+export async function shoot(base, query, outDir, path = '/lookdev', key = '') {
   await mkdir(outDir, { recursive: true });
   const browser = await chromium.launch({ args: ['--enable-unsafe-webgpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] });
   const files = {};
@@ -39,6 +42,13 @@ export async function shoot(base, query, outDir, path = '/lookdev') {
         console.error(logs.join('\n'));
         throw e;
       }
+      // The landing crossfades from its poster to the canvas (0.8 s) once the scene is ready.
+      await page.waitForFunction(() => document.querySelector('[data-landing]')?.getAttribute('data-scene') !== 'poster');
+      await page.waitForTimeout(1000);
+      if (key) {
+        await page.keyboard.press(key);
+        await page.waitForTimeout(4000);
+      }
       const file = `${outDir}/${name}.png`;
       await page.screenshot({ path: file });
       files[name] = file;
@@ -53,6 +63,8 @@ export async function shoot(base, query, outDir, path = '/lookdev') {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [base = 'http://localhost:4321', query = DEFAULT_QUERY, outDir = 'test-results/shots'] = process.argv.slice(2);
-  console.log(await shoot(base, query, outDir));
+  const [base = 'serve', query = DEFAULT_QUERY, outDir = 'test-results/shots', path, key] = process.argv.slice(2);
+  // "serve" starts astro preview on dist/ for this run only (build first).
+  const run = (b) => shoot(b, query, outDir, path, key);
+  console.log(base === 'serve' ? await withPreview(run) : await run(base));
 }

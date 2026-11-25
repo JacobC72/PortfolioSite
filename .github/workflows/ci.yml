@@ -20,8 +20,9 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # SKY-7: two loads with the same ?t=&seed=&kp= must give identical pixels. Visual baselines
-  # are platform-specific and checked locally, so only the determinism test runs here.
+  # SKY-7: two loads with the same ?t=&seed=&kp= must give identical pixels; and the landing's
+  # behaviour (LS, LU: poster crossfade, marker, look up and back, reduced motion). Visual
+  # baselines are platform-specific and checked locally, so they don't run here.
   determinism:
     runs-on: ubuntu-latest
     steps:
@@ -32,6 +33,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e:determinism
+      - run: npm run test:e2e:ci
         env:
           CI: true
+      # Traces and error context of any failing test, to inspect without re-running.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: test-results/
+          retention-days: 7

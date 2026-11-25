@@ -20,11 +20,14 @@
     "data:milkyway": "node scripts/data/milkyway.mjs",
     "data:hero-time": "node scripts/data/hero-time.mjs",
     "data:viewpoints": "node scripts/data/viewpoints.mjs",
+    "data:poster": "node scripts/data/poster.mjs",
+    "data:signpost": "node scripts/data/signpost.mjs",
     "size": "node scripts/bundle-size.mjs",
     "shoot": "node scripts/shoot.mjs",
     "compare:reference": "node scripts/compare-reference.mjs",
     "test:e2e": "playwright test",
     "test:e2e:determinism": "playwright test --grep @determinism",
+    "test:e2e:ci": "playwright test --grep \"@determinism|@landing\"",
     "ci": "npm run lint && npm run check && npm test && npm run build"
   },
   "dependencies": {

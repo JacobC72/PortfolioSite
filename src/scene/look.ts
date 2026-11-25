@@ -4,8 +4,13 @@
  * Colours are linear-ish sRGB hex strings; angles are degrees.
  */
 
-/** One art-directed camera. */
-export interface Composition {
+import type { SignPlacement } from './signpost';
+
+/**
+ * One art-directed camera, and where the signpost stands
+ * in its frame (signX, signTop, signHeight: see SignPlacement).
+ */
+export interface Composition extends SignPlacement {
   /** OS grid easting and northing of the camera, metres. */
   east: number;
   north: number;
@@ -25,6 +30,8 @@ export interface Composition {
    * rise from behind it. Per composition, since each frames a different stretch of ridge.
    */
   auroraBase: number;
+  /** Pitch after looking up (LU-1), degrees: high enough that the ridge leaves the frame. */
+  skyPitch: number;
 }
 
 export interface Look {
@@ -122,6 +129,21 @@ export interface Look {
     density: number;
     colour: string;
   };
+  /** The look-up transition (LU-1). */
+  lookUp: {
+    /** Star brightness multiplier once in the sky. */
+    starBoost: number;
+  };
+  /** The signpost card in the foreground (src/scene/signpost.ts). */
+  signpost: {
+    /** Multiplies the image before the post chain's exposure and tone mapping. */
+    exposure: number;
+    /** 0 = the image's own colour, 1 = fully desaturated (night vision drains colour). */
+    desaturate: number;
+    /** Strength and colour of the lantern's light in the air around it. */
+    glow: number;
+    glowColour: string;
+  };
   post: {
     /** Exposure before AgX tone mapping. */
     exposure: number;
@@ -156,6 +178,13 @@ export const LOOK: Look = {
     auroraAzimuth: 203,
     auroraWidth: 40,
     auroraBase: 2,
+    // The summit is about 17° up from here; with a 55° field the ridge clears the frame above 45°.
+    skyPitch: 58,
+    // The signpost in the lower left, over the dark near slope: post about 20% across, boards
+    // from about 40% to 92% of the height, its foot out of frame.
+    signX: 0.207,
+    signTop: 0.31,
+    signHeight: 0.824,
   },
   // Narrower frame: turned a little further left so the summit still sits right of centre, with
   // the aurora glowing from behind the ridge under the Milky Way (no room for it beside the band).
@@ -169,6 +198,12 @@ export const LOOK: Look = {
     auroraAzimuth: 225,
     auroraWidth: 22,
     auroraBase: 6,
+    // A 70° field needs more: the ridge clears the frame above about 52°.
+    skyPitch: 64,
+    // The signpost in the lower left, below the summit's ridge line, its lantern over the lake.
+    signX: 0.43,
+    signTop: 0.43,
+    signHeight: 0.68,
   },
   terrain: {
     exaggeration: 1,
@@ -224,6 +259,17 @@ export const LOOK: Look = {
     thickness: 35,
     density: 0.15,
     colour: '#141b2b',
+  },
+  lookUp: {
+    starBoost: 1.15,
+  },
+  // The generated image is lit like a studio shot: darkened and drained a little to sit in the night.
+  signpost: {
+    // AgX lifts dark tones a lot, so the multiplier has to be low to land near the ground's level.
+    exposure: 0.16,
+    desaturate: 0.2,
+    glow: 0.28,
+    glowColour: '#ffb060',
   },
   post: {
     exposure: 1.1,

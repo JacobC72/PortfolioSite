@@ -23,6 +23,10 @@ const COMPOSITION_RANGES: Record<keyof Composition, Range> = {
   auroraAzimuth: { min: 120, max: 400, step: 1 },
   auroraWidth: { min: 10, max: 180, step: 1 },
   auroraBase: { min: -5, max: 30, step: 0.25 },
+  skyPitch: { min: 20, max: 90, step: 0.5 },
+  signX: { min: -0.2, max: 1.2, step: 0.001 },
+  signTop: { min: 0, max: 1, step: 0.001 },
+  signHeight: { min: 0.1, max: 2, step: 0.001 },
 };
 
 const RANGES: Record<string, Range> = {
@@ -103,6 +107,10 @@ export default function TuningPanel({ store }: { store: SceneStore }) {
     // "ribbons" takes effect on reload (it changes the shader).
     Aurora: folder(inputsFor(look.aurora, RANGES, store.update, 'A '), { collapsed: true }),
     Mist: folder(inputsFor(look.mist, RANGES, store.update, 'M '), { collapsed: true }),
+    'Look up': folder(inputsFor(look.lookUp, { starBoost: { min: 1, max: 2, step: 0.01 } }, store.update, 'U '), { collapsed: true }),
+    Signpost: folder(inputsFor(look.signpost, { ...RANGES, exposure: { min: 0, max: 3, step: 0.01 }, glow: { min: 0, max: 2, step: 0.01 } }, store.update, 'S '), {
+      collapsed: true,
+    }),
     Post: folder(inputsFor(look.post, RANGES, store.update, 'FX '), { collapsed: true }),
     'Copy look': button(() => {
       void navigator.clipboard.writeText(`export const LOOK: Look = ${JSON.stringify(look, null, 2)};\n`);

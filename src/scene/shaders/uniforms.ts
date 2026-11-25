@@ -53,6 +53,8 @@ export function createUniforms(look: Look) {
     mwCoreLevel: uniform(1),
     mwColourise: uniform(0),
     starBrightness: uniform(1),
+    /** 1 on the ground, rising to look.lookUp.starBoost in the sky (set each frame). */
+    starBoost: uniform(1),
     starSize: uniform(2),
     twinkle: uniform(0),
     starColour: uniform(1),
@@ -71,6 +73,10 @@ export function createUniforms(look: Look) {
     mistThickness: uniform(1),
     mistDensity: uniform(0),
     mistColour: colorUniform(),
+    signExposure: uniform(1),
+    signDesaturate: uniform(0),
+    signGlow: uniform(0),
+    signGlowColour: colorUniform(),
     vignette: uniform(0),
     grain: uniform(0),
     exposure: uniform(1),
@@ -143,6 +149,10 @@ export function applyLook(u: Uniforms, look: Look): void {
   u.mistThickness.value = look.mist.thickness;
   u.mistDensity.value = look.mist.density;
   setColor(u.mistColour, look.mist.colour);
+  u.signExposure.value = look.signpost.exposure;
+  u.signDesaturate.value = look.signpost.desaturate;
+  u.signGlow.value = look.signpost.glow;
+  setColor(u.signGlowColour, look.signpost.glowColour);
   u.vignette.value = look.post.vignette;
   u.grain.value = look.post.grain;
   u.exposure.value = look.post.exposure;

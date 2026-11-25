@@ -1,0 +1,166 @@
+---
+/**
+ * The content layer of the sky (LU-3): constellations and their stars, laid out from content at
+ * build time (src/sky/layout.ts), drawn over the canvas in the camera's sky region (SKY-2). Once
+ * the view has tilted to the sky (data-view="sky" on the landing), the lines draw themselves in,
+ * star to star, and the names fade in after them. Phase 3 makes the stars interactive (SN).
+ */
+import { getCollection } from 'astro:content';
+import type { Constellation } from '../content/schemas';
+import { layoutSky, type SkyEntry } from '../sky/layout';
+
+const [research, projects, beyond, writing, skyEntries] = await Promise.all([
+  getCollection('research'),
+  getCollection('projects'),
+  getCollection('beyond'),
+  getCollection('writing', (e) => !e.data.draft),
+  getCollection('sky'),
+]);
+
+const entries: SkyEntry[] = [...research, ...projects, ...beyond, ...writing].map((e) => ({
+  id: e.id,
+  title: e.data.title,
+  constellation: e.data.constellation,
+  kind: e.data.kind,
+  status: e.data.status,
+  magnitude: e.data.magnitude,
+  skyPosition: e.data.skyPosition,
+  date: e.data.date,
+}));
+const constellations: Record<string, Constellation> = Object.fromEntries(skyEntries.map((e) => [e.id, e.data]));
+const { stars, lines, labels } = layoutSky(constellations, entries);
+
+const pc = (v: number) => `${(v * 100).toFixed(3)}%`;
+/** Brighter stars are bigger: magnitude 1 → 14 px glow, magnitude 5 → 6 px. */
+const size = (m: number) => 16 - 2 * m;
+---
+
+<div class="sky-layer" aria-hidden="true" data-sky>
+  <!-- Percentage coordinates, no viewBox: the stroke stays a true hairline at any aspect, and
+       pathLength="1" lets one dash draw each line in. -->
+  <svg class="lines">
+    {lines.map((l, i) => <line x1={pc(l.x1)} y1={pc(l.y1)} x2={pc(l.x2)} y2={pc(l.y2)} pathLength="1" style={`--i:${i}`} />)}
+  </svg>
+  {
+    stars.map((s) => (
+      <span
+        class:list={['star', `kind-${s.kind}`, { forming: s.status === 'forming' }]}
+        style={`left:${pc(s.x)};top:${pc(s.y)};--size:${size(s.magnitude)}px`}
+      />
+    ))
+  }
+  {
+    labels.map((l, i) => (
+      <span class="label" style={`left:${pc(l.x)};top:${pc(l.y)};--i:${i}`}>
+        {l.label}
+      </span>
+    ))
+  }
+</div>
+
+<style>
+  .sky-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    /* Off on the ground: hidden from the accessibility tree too, once the fade-out ends. */
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+
+  :global([data-view='sky']) .sky-layer {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.6s ease;
+  }
+
+  .lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* Hairline star-atlas lines, drawn in one after another (LU-3). */
+  .lines line {
+    stroke: rgb(232 236 246 / 0.55);
+    stroke-width: 1;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  :global([data-view='sky']) .lines line {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.9s cubic-bezier(0.45, 0, 0.55, 1) calc(0.2s + var(--i) * 0.18s);
+  }
+
+  .star {
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 18%, var(--glow) 32%, transparent 70%);
+    --glow: rgb(242 180 90 / 0.6);
+  }
+
+  .kind-build {
+    --glow: rgb(150 200 255 / 0.6);
+  }
+
+  .kind-hike,
+  .kind-race {
+    --glow: rgb(150 235 190 / 0.6);
+  }
+
+  .kind-post {
+    --glow: rgb(210 180 255 / 0.6);
+  }
+
+  /* Work in progress: a soft nebula, not yet a star. */
+  .forming {
+    width: calc(var(--size) * 3);
+    height: calc(var(--size) * 3);
+    background: radial-gradient(circle, rgb(220 200 255 / 0.35), rgb(150 200 255 / 0.12) 45%, transparent 70%);
+    filter: blur(1px);
+  }
+
+  /* Constellation names: small spaced capitals, like a star atlas; a soft dark halo keeps them
+   * readable over the bright band of the Milky Way. They fade in after the lines. */
+  .label {
+    position: absolute;
+    translate: -50% -50%;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink);
+    text-shadow:
+      0 0 6px rgb(3 5 12 / 0.95),
+      0 0 14px rgb(3 5 12 / 0.8);
+    opacity: 0;
+  }
+
+  :global([data-view='sky']) .label {
+    opacity: 1;
+    transition: opacity 0.8s ease calc(1s + var(--i) * 0.15s);
+  }
+
+  /* LU-5: no drawing with reduced motion; the whole layer simply fades. */
+  @media (prefers-reduced-motion: reduce) {
+    .lines line,
+    :global([data-view='sky']) .lines line {
+      stroke-dashoffset: 0;
+      transition: none;
+    }
+
+    :global([data-view='sky']) .label {
+      transition: none;
+    }
+  }
+</style>

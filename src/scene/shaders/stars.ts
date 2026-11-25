@@ -56,7 +56,8 @@ export function starNodes(u: Uniforms) {
   const c = varying(corner);
   const r2 = dot(c, c);
   const disc = exp(r2.mul(-5)).mul(smoothstep(1, 0.6, r2));
-  const brightness = varying(flux.mul(twinkle).mul(extinction).mul(u.starBrightness));
+  // starBoost rises as the view lifts to the sky: the eyes adjusting to the dark.
+  const brightness = varying(flux.mul(twinkle).mul(extinction).mul(u.starBrightness).mul(u.starBoost));
   const colorNode = varying(tint).mul(brightness).mul(disc);
 
   return { vertexNode, colorNode };

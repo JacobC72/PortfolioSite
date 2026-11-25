@@ -114,8 +114,11 @@ export const siteSchema = z.object({
   /** SEO description for the home page. */
   description: z.string().min(1),
   url: z.string().regex(/^https:\/\/\S+$/),
+  /** The landing's signpost (LS-6) and the look-up controls (LU-1, LU-2). */
   marker: z.object({
     lookUp: z.string().min(1),
+    /** The button that returns from the sky to the ground, for touch and keyboard users. */
+    lookDown: z.string().min(1),
     downloadCv: z.string().min(1),
     getInTouch: z.string().min(1),
     scrollPrompt: z.string().min(1),
@@ -127,7 +130,6 @@ export const siteSchema = z.object({
     github: linkOrEmpty,
   }),
   plainViewLabel: z.string().min(1),
-  comingSoon: z.string().min(1),
   /** Text for the 3D scene (the canvas never renders text itself). */
   scene: z.object({
     /** Text alternative for the canvas, read by screen readers. */

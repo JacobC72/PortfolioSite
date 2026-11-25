@@ -5,6 +5,7 @@ description: "[Placeholder]"
 url: https://jacobcrossley.co.uk
 marker:
   lookUp: Look up
+  lookDown: Back to the ground
   downloadCv: Download CV
   getInTouch: Get in touch
   scrollPrompt: Scroll to look up
@@ -14,7 +15,6 @@ links:
   linkedin: "[Placeholder]"
   github: "[Placeholder]"
 plainViewLabel: Plain view
-comingSoon: "[Placeholder]"
 scene:
   alt: "[Placeholder]"
   unsupported: "[Placeholder]"
