@@ -15,6 +15,17 @@ export interface ViewState {
    * (top left, top right, bottom right, bottom left), so the HTML text can follow it.
    */
   onSign: ((quad: number[]) => void) | null;
+  /**
+   * Called by the scene every frame with the sky region's corners in CSS pixels (same order),
+   * so the constellations follow the real sky (SN-2). The region is what fills the screen when
+   * looking up at rest; null while any of it is behind the camera.
+   */
+  onSky: ((quad: number[] | null) => void) | null;
+  /**
+   * The fly-to (SN-3): the star the camera turns to, in sky-region fractions, and how far it has
+   * flown in (0 = the open sky, 1 = at the star; already eased by the page).
+   */
+  focus: { u: number; v: number; zoom: number };
 }
 
 declare global {
@@ -24,6 +35,6 @@ declare global {
 }
 
 export function getView(): ViewState {
-  window.__view ??= { lift: 0, parallaxX: 0, parallaxY: 0, onSign: null };
+  window.__view ??= { lift: 0, parallaxX: 0, parallaxY: 0, onSign: null, onSky: null, focus: { u: 0.5, v: 0.5, zoom: 0 } };
   return window.__view;
 }

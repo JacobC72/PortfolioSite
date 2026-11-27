@@ -1,0 +1,146 @@
+---
+/**
+ * SN-6: a small key along the top of the sky that names the star colours: one per section in the
+ * sky, by its constellation's name (sky.yaml), plus the nebula when something is still forming.
+ * Shown in the sky only, like the constellations. Title from site.yaml (sky.key); colours from
+ * Base.astro. (Open question: is a key needed once each section has its own colour?)
+ */
+import type { Site } from '../content/schemas';
+import { loadSky } from '../sky/content';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const copy = site.sky.key;
+const { stars, labels } = await loadSky();
+const forming = stars.some((s) => s.status === 'forming');
+---
+
+<aside class="key" aria-labelledby="sky-key-title" data-key>
+  <h2 id="sky-key-title">{copy.title}</h2>
+  <ul>
+    {
+      labels.map((l) => (
+        <li data-section={l.id}>
+          <span class="dot" style={`--section: var(--section-${l.id})`} aria-hidden="true" />
+          {l.label}
+        </li>
+      ))
+    }
+    {
+      forming && (
+        <li data-section="forming">
+          <span class="dot nebula" aria-hidden="true" />
+          {copy.forming}
+        </li>
+      )
+    }
+  </ul>
+</aside>
+
+<style>
+  /* A compact row along the top, at every size (in a smaller window a corner box covered
+   * Path's first star). Landscape: left-aligned and clear of the item panel's column on the right
+   * (Panel.astro: min(32rem, 42vw) wide, 1.5rem in), wrapping when the window is narrow. */
+  .key {
+    position: absolute;
+    left: 1.5rem;
+    top: max(0.75rem, env(safe-area-inset-top));
+    width: fit-content;
+    max-width: calc(100% - 4.5rem - min(32rem, 42vw));
+    padding: 0.4rem 0.7rem;
+    border: 1px solid rgb(232 236 246 / 0.12);
+    border-radius: 0.6rem;
+    background: rgb(5 7 15 / 0.45);
+    backdrop-filter: blur(6px);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-quiet);
+    /* Off on the ground, like the constellations (SkyLayer.astro). */
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+
+  :global([data-view='sky']) .key {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.8s ease 1.2s;
+  }
+
+  /* The title is for screen readers (the aside is labelled by it); the row speaks for itself. */
+  h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.9rem;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 18%, rgb(var(--section) / 0.8) 35%, transparent 72%);
+  }
+
+  .nebula {
+    background: radial-gradient(circle, rgb(230 215 255 / 0.85), rgb(160 200 255 / 0.4) 45%, transparent 75%);
+  }
+
+  /* Large windows: the old key's text size; one line still fits beside the panel's column. */
+  @media (min-width: 75rem) and (min-height: 40rem) {
+    .key {
+      top: max(1.25rem, env(safe-area-inset-top));
+      padding: 0.45rem 0.8rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+    }
+
+    ul {
+      gap: 0.2rem 1.1rem;
+    }
+  }
+
+  /* Phone (and narrow windows, where the panel becomes a sheet below): the full width, centred,
+   * clear of the constellation names below it. */
+  @media (orientation: portrait), (max-width: 40rem) {
+    .key {
+      left: 0.75rem;
+      right: 0.75rem;
+      width: auto;
+      max-width: none;
+    }
+
+    ul {
+      justify-content: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global([data-view='sky']) .key {
+      transition: none;
+    }
+  }
+</style>

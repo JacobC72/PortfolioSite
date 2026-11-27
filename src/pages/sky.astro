@@ -1,0 +1,11 @@
+---
+// /sky: the landing, already looking up.
+import { getEntry } from 'astro:content';
+import SkyStage from '../components/SkyStage.astro';
+
+const entry = await getEntry('site', 'site');
+if (!entry) throw new Error('src/content/site.yaml is missing');
+const site = entry.data;
+---
+
+<SkyStage site={site} title={site.skyPage.title} description={site.skyPage.description} start="sky" />

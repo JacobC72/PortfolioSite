@@ -107,3 +107,15 @@ describe('look up with reduced motion (LU-5)', () => {
     expect(frames.every((f) => f.lift === 0 || f.lift === 1)).toBe(true);
   });
 });
+
+describe('starting in the sky (/sky and item pages, PG-3)', () => {
+  it.each([false, true])('is already up and still (reduced motion: %s), and can look down', (reduced) => {
+    const l = new LookUp(reduced, 1);
+    expect(l.frame()).toEqual({ lift: 1, curtain: 0, place: 'sky' });
+    expect(l.moving).toBe(false);
+    l.up();
+    expect(l.moving).toBe(false);
+    l.down();
+    expect(run(l).frames.at(-1)).toEqual({ lift: 0, curtain: 0, place: 'ground' });
+  });
+});

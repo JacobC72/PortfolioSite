@@ -25,17 +25,17 @@ const unitPoint = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]);
 
 const metric = z.object({ label: z.string().min(1), value: z.string().min(1) });
 
-export const constellationIds = ['research', 'projects', 'beyond', 'writing', 'path'] as const;
+/** The site's sections, one constellation each, in the key's order; a star's colour is its section's
+ * (SN-6). Each id is also its collection's name and its section page's URL, e.g. /hobbies. */
+export const constellationIds = ['research', 'projects', 'hobbies', 'path', 'learning', 'writing'] as const;
 export const constellationId = z.enum(constellationIds);
-
-export const starKinds = ['research', 'build', 'race', 'hike', 'post'] as const;
+export type ConstellationId = (typeof constellationIds)[number];
 
 /** Fields every star in the sky shares (SN-1). */
 const star = z.object({
   title: z.string().min(1),
   summary: z.string().min(1),
   constellation: constellationId,
-  kind: z.enum(starKinds),
   /** shipped = a star; forming = a nebula (work in progress). */
   status: z.enum(['shipped', 'forming']).default('shipped'),
   /** 1 = brightest, 5 = faintest. */
@@ -47,7 +47,6 @@ const star = z.object({
 
 export const researchSchema = star.extend({
   constellation: z.literal('research'),
-  kind: z.literal('research'),
   /** e.g. "Statistical NLP, UCL". */
   context: z.string().min(1),
   /** Two or three headline results, shown as large figures. */
@@ -61,16 +60,33 @@ export const researchSchema = star.extend({
 
 export const projectSchema = star.extend({
   constellation: z.literal('projects'),
-  kind: z.literal('build'),
   context: z.string().min(1).optional(),
   metrics: z.array(metric).max(3).default([]),
   links: z.object({ code: linkOrEmpty.default(''), live: linkOrEmpty.default('') }).default({ code: '', live: '' }),
   explainer: z.string().min(1).optional(),
 });
 
-export const beyondSchema = star.extend({
-  constellation: z.literal('beyond'),
-  kind: z.enum(['hike', 'race']),
+/** A hobby (Hiking, Running, Cycling, Swimming, Spanish): a star of its own, undated. Its stats
+ * and past activities come in phase 6. */
+export const hobbySchema = star.omit({ date: true }).extend({
+  constellation: z.literal('hobbies'),
+});
+
+/** A course: a star in Learning. */
+export const learningSchema = star.extend({
+  constellation: z.literal('learning'),
+  /** Who runs it, e.g. "WorldQuant University". */
+  context: z.string().min(1),
+  highlights: z.array(z.string().min(1)).default([]),
+});
+
+/** One hike, run, ride or swim, inside a hobby (shown on the Hobbies page in phase 6, not a star). */
+export const activitySchema = z.object({
+  title: z.string().min(1),
+  summary: z.string().min(1),
+  /** The hobby's entry id, e.g. "hiking". A content test checks that it exists. */
+  hobby: z.string().min(1),
+  date: yearMonth,
   /** GPX or FIT file name next to the entry; processed at build time (BW-1, phase 6). */
   track: z.string().regex(/\.(gpx|fit)$/i).optional(),
   stats: z
@@ -85,7 +101,6 @@ export const beyondSchema = star.extend({
 
 export const writingSchema = star.extend({
   constellation: z.literal('writing'),
-  kind: z.literal('post'),
   draft: z.boolean().default(true),
 });
 
@@ -136,6 +151,31 @@ export const siteSchema = z.object({
     alt: z.string().min(1),
     /** Shown when the browser has neither WebGPU nor WebGL 2. */
     unsupported: z.string().min(1),
+  }),
+  /** The /sky route: the landing, already looking up. */
+  skyPage: z.object({ title: z.string().min(1), description: z.string().min(1) }),
+  sky: z.object({
+    /** SN-6: the corner key that explains the star colours: one per section, named by its
+     * constellation's label (sky.yaml), plus the nebula. */
+    key: z.object({
+      title: z.string().min(1),
+      /** The nebula (status: forming). */
+      forming: z.string().min(1),
+    }),
+    /** SN-5: the name of the visually hidden list that reaches every star by keyboard. */
+    navLabel: z.string().min(1),
+  }),
+  /** The glass panel an item opens in (SN-3). */
+  panel: z.object({
+    close: z.string().min(1),
+    /** End of an open-ended Path stop's dates. */
+    present: z.string().min(1),
+    links: z.object({
+      report: z.string().min(1),
+      code: z.string().min(1),
+      slides: z.string().min(1),
+      live: z.string().min(1),
+    }),
   }),
 });
 

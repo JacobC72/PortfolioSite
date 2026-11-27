@@ -1,9 +1,11 @@
 // Measures the scene's frame rate with the ?perf=1 readout (phase 1, done-when #2).
 // Opens /lookdev in installed Chrome if available (real GPU, WebGPU), else Playwright's Chromium,
 // waits for the probe to settle, then samples the readout for 10 seconds.
-// Usage: node scripts/measure-fps.mjs [baseUrl|serve] [--headed] [--query=extra&params] [--path=/] [--up]
+// Usage: node scripts/measure-fps.mjs [baseUrl|serve] [--headed] [--query=extra&params] [--path=/] [--up] [--glide]
 //   serve (the default) runs astro preview on the current build for this run only;
-//   --path=/ measures the landing; --up looks up to the sky first (phase 2).
+//   --path=/ measures the landing; --up looks up to the sky first (phase 2);
+//   --glide (with --path=/sky) opens and closes a star six times and times every frame while the
+//   camera glides (phase 3). The readout's moving average is too slow for a 1.4 s glide.
 import { chromium } from '@playwright/test';
 import { withPreview } from './serve.mjs';
 
@@ -12,6 +14,9 @@ const headed = process.argv.includes('--headed');
 const extra = process.argv.find((a) => a.startsWith('--query='))?.slice(8) ?? '';
 const path = process.argv.find((a) => a.startsWith('--path='))?.slice(7) ?? '/lookdev';
 const up = process.argv.includes('--up');
+const glide = process.argv.includes('--glide');
+// Extra CSS injected after load, to find what a frame costs (e.g. --style="[data-panel]{backdrop-filter:none}").
+const style = process.argv.find((a) => a.startsWith('--style='))?.slice(8);
 const args = process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'] : [];
 
 async function launch() {
@@ -35,10 +40,15 @@ try {
   });
   console.log(`GPU: ${gpu}`);
   await page.waitForFunction(() => window.__sceneReady === true, null, { timeout: 90000 });
+  if (style) await page.addStyleTag({ content: style });
   await page.waitForTimeout(6000); // let the probe finish and any tier change rebuild
   if (up) {
     await page.keyboard.press('ArrowUp');
     await page.waitForTimeout(3000);
+  }
+  if (glide) {
+    await measureGlide(page, name);
+    return;
   }
   const readings = [];
   for (let i = 0; i < 20; i++) {
@@ -51,4 +61,40 @@ try {
 } finally {
   await browser.close();
 }
+}
+
+/** Times every frame while the fly-to's zoom is between 0 and 1, over six glides in and six out. */
+async function measureGlide(page, name) {
+  await page.evaluate(() => {
+    const log = (window.__glideFrames = []);
+    window.__glideSlow = [];
+    let last = 0;
+    const loop = (t) => {
+      const z = window.__view?.focus.zoom ?? 0;
+      if (last && z > 0 && z < 1) {
+        log.push(t - last);
+        if (t - last > 1000 / 28) window.__glideSlow.push({ ms: t - last, text: `${(t - last).toFixed(0)} ms at zoom ${z.toFixed(2)} (glide ${window.__glideIndex})` });
+      }
+      last = t;
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  });
+  const star = page.locator('[data-star="/research/formality-bias"]');
+  for (let i = 0; i < 6; i++) {
+    await page.evaluate((n) => (window.__glideIndex = n), i + 1);
+    await star.click();
+    await page.waitForFunction(() => window.__view?.focus.zoom === 1, null, { timeout: 20000 });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.__view?.focus.zoom === 0, null, { timeout: 20000 });
+    await page.waitForTimeout(300);
+  }
+  const ms = (await page.evaluate(() => window.__glideFrames)).sort((a, b) => a - b);
+  const fps = (q) => (1000 / ms[Math.min(ms.length - 1, Math.floor(q * ms.length))]).toFixed(0);
+  const tier = await page.getByTestId('perf').textContent();
+  console.log(`${name}, 1440×900, ${path} glides, ${tier}`);
+  console.log(`fps over ${ms.length} glide frames: median ${fps(0.5)}, 90% of frames at least ${fps(0.9)}, slowest ${fps(1 - 1e-9)}`);
+  const slow = (await page.evaluate(() => window.__glideSlow)).sort((a, b) => b.ms - a.ms);
+  const worst = slow.slice(0, 5).map((s) => s.text);
+  console.log(`${slow.length} frames under 28 fps${worst.length ? `; the slowest:\n  ${worst.join('\n  ')}` : ''}`);
 }

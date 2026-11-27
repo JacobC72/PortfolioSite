@@ -73,34 +73,5 @@ export function restRect(p: SignPlacement, width: number, height: number) {
   return { left: p.signX * width - w / 2, top: p.signTop * height, width: w, height: h };
 }
 
-/**
- * CSS `matrix3d` (column-major, 16 numbers) mapping a `w` × `h` box, with transform-origin at its
- * top left, onto a quadrilateral: the box's corners (top left, top right, bottom right, bottom
- * left) go to `quad`, given as [x0, y0, x1, y1, x2, y2, x3, y3] in the box's own coordinates.
- * A projective map (Heckbert's square-to-quad), so text follows the card's perspective exactly.
- */
-export function quadTransform(w: number, h: number, quad: readonly number[]): number[] {
-  const [x0 = 0, y0 = 0, x1 = 0, y1 = 0, x2 = 0, y2 = 0, x3 = 0, y3 = 0] = quad;
-  const sx = x0 - x1 + x2 - x3;
-  const sy = y0 - y1 + y2 - y3;
-  let g = 0;
-  let k = 0;
-  if (Math.abs(sx) > 1e-9 || Math.abs(sy) > 1e-9) {
-    const dx1 = x1 - x2;
-    const dx2 = x3 - x2;
-    const dy1 = y1 - y2;
-    const dy2 = y3 - y2;
-    const den = dx1 * dy2 - dx2 * dy1;
-    g = (sx * dy2 - dx2 * sy) / den;
-    k = (dx1 * sy - sx * dy1) / den;
-  }
-  // Unit square → quad: x = (a·u + b·v + c) / (g·u + k·v + 1), and likewise y with d, e, f.
-  const a = x1 - x0 + g * x1;
-  const b = x3 - x0 + k * x3;
-  const c = x0;
-  const d = y1 - y0 + g * y1;
-  const e = y3 - y0 + k * y3;
-  const f = y0;
-  // Box → unit square: u = x / w, v = y / h.
-  return [a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, c, f, 0, 1];
-}
+/** The text layer's map onto the card: the square-to-quad maths, shared with the sky layer. */
+export { quadTransform } from '../sky/project';

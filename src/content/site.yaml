@@ -18,3 +18,19 @@ plainViewLabel: Plain view
 scene:
   alt: "[Placeholder]"
   unsupported: "[Placeholder]"
+skyPage:
+  title: Jacob Crossley · The sky
+  description: "[Placeholder]"
+sky:
+  key:
+    title: Key
+    forming: In progress
+  navLabel: The sky's constellations
+panel:
+  close: Close
+  present: Present
+  links:
+    report: Report
+    code: Code
+    slides: Slides
+    live: Live site

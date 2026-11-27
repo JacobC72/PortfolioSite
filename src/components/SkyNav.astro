@@ -1,0 +1,59 @@
+---
+/**
+ * SN-5: the keyboard's way round the sky. One visually hidden list of real links: per
+ * constellation, its section page, then each of its stars' pages, in the order they are drawn.
+ * The sky layer itself is aria-hidden; this is its accessible twin. Focusing a link puts a focus
+ * ring and the label on its star or name (src/sky/interact.ts). It follows "Back to the ground"
+ * in tab order and is inert on the ground (src/landing/stage.ts), like the signpost in the sky.
+ * Its name is site.yaml's sky.navLabel; every other word comes from content.
+ */
+import type { Site } from '../content/schemas';
+import { loadSky } from '../sky/content';
+
+interface Props {
+  site: Site;
+  /** Inert until the view is in the sky (the HTML's guess; the stage script keeps it right). */
+  inert: boolean;
+}
+
+const { site, inert } = Astro.props;
+const { stars, labels } = await loadSky();
+---
+
+<nav class="sky-nav" aria-label={site.sky.navLabel} data-sky-nav inert={inert}>
+  <ul>
+    {
+      labels.map((l) => (
+        <li>
+          <a href={l.href} data-nav={l.href}>
+            {l.label}
+          </a>
+          <ul>
+            {stars
+              .filter((s) => s.constellation === l.id)
+              .map((s) => (
+                <li>
+                  <a href={s.href} data-nav={s.href}>
+                    {s.title}
+                    <span>, {s.summary}</span>
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  /* Visually hidden, links included: focus shows on the star itself. */
+  .sky-nav {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

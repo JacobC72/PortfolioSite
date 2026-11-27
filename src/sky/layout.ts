@@ -10,24 +10,73 @@ export interface SkyEntry {
   /** Collection entry id, e.g. "multimodal-rag". */
   id: string;
   title: string;
+  /** One line for the star's label (SN-2). */
+  summary: string;
+  /** The item's own page (SN-3, PG-3), e.g. "/research/multimodal-rag". */
+  href: string;
+  /** Its section, which also sets its colour (SN-6). */
   constellation: string;
-  kind: string;
   status: 'shipped' | 'forming';
   magnitude: number;
   skyPosition: readonly [number, number];
-  /** YYYY-MM; orders the default lines. */
-  date: string;
+  /** YYYY-MM; orders the default lines. Hobbies have none (their lines are in sky.yaml). */
+  date?: string | undefined;
 }
 
 export interface SkyStar {
   id: string;
   title: string;
+  summary: string;
+  href: string;
   constellation: string;
-  kind: string;
   status: 'shipped' | 'forming';
   magnitude: number;
   x: number;
   y: number;
+}
+
+/** The URL of an item's page: its collection, then its id. */
+export function itemHref(collection: string, id: string): string {
+  return `/${collection}/${id}`;
+}
+
+/** The URL of a section's page, which covers everything in its constellation. */
+export function sectionHref(constellation: string): string {
+  return `/${constellation}`;
+}
+
+/** What layout needs from a Path stop (src/content/path). */
+export interface PathStop {
+  id: string;
+  organisation: string;
+  role: string;
+  start: string;
+  minor: boolean;
+}
+
+/** Magnitudes of Path's stars: main stops bright, minor ones (societies, short courses) faint. */
+export const PATH_MAGNITUDE = { main: 2, minor: 4 } as const;
+/** Path's stars zigzag between these heights in its box, so the line reads as a route. */
+const PATH_ROWS = [0.3, 0.7] as const;
+
+/**
+ * SN-7: Path as its own constellation. Path stops have no sky fields, so they are placed here:
+ * left to right by start date, evenly spaced across the box, alternating high and low. The
+ * default date-order lines then join them as one route.
+ */
+export function pathEntries(stops: readonly PathStop[]): SkyEntry[] {
+  const sorted = [...stops].sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  return sorted.map((s, i) => ({
+    id: s.id,
+    title: s.organisation,
+    summary: s.role,
+    href: itemHref('path', s.id),
+    constellation: 'path',
+    status: 'shipped',
+    magnitude: s.minor ? PATH_MAGNITUDE.minor : PATH_MAGNITUDE.main,
+    skyPosition: [sorted.length === 1 ? 0.5 : i / (sorted.length - 1), PATH_ROWS[i % 2] ?? 0.5],
+    date: s.start,
+  }));
 }
 
 export interface SkyLine {
@@ -41,8 +90,13 @@ export interface SkyLine {
 }
 
 export interface SkyLabel {
+  /** The constellation (section) id. */
   id: string;
   label: string;
+  /** One line about the section, shown when the name is hovered (SN-2). */
+  description: string;
+  /** Its section page; clicking the name opens it. */
+  href: string;
   x: number;
   y: number;
 }
@@ -71,8 +125,9 @@ export function layoutSky(constellations: Record<string, Constellation>, entries
         (e): SkyStar => ({
           id: e.id,
           title: e.title,
+          summary: e.summary,
+          href: e.href,
           constellation: id,
-          kind: e.kind,
           status: e.status,
           magnitude: e.magnitude,
           x: c.anchor[0] + (e.skyPosition[0] - 0.5) * c.size[0],
@@ -86,7 +141,7 @@ export function layoutSky(constellations: Record<string, Constellation>, entries
     const pairs: [string, string][] =
       c.lines ??
       [...entries.filter((e) => e.constellation === id)]
-        .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+        .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? '') || a.id.localeCompare(b.id))
         .map((e) => e.id)
         .flatMap((sid, i, ids) => (i === 0 ? [] : [[ids[i - 1] ?? sid, sid] as [string, string]]));
     for (const [from, to] of pairs) {
@@ -96,7 +151,7 @@ export function layoutSky(constellations: Record<string, Constellation>, entries
       layout.lines.push({ constellation: id, from, to, x1: a.x, y1: a.y, x2: b.x, y2: b.y });
     }
 
-    layout.labels.push({ id, label: c.label, x: c.anchor[0], y: c.anchor[1] - c.size[1] / 2 - LABEL_GAP });
+    layout.labels.push({ id, label: c.label, description: c.description, href: sectionHref(id), x: c.anchor[0], y: c.anchor[1] - c.size[1] / 2 - LABEL_GAP });
   }
   return layout;
 }

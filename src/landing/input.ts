@@ -59,10 +59,14 @@ function inScrollable(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('[data-scrollable]') !== null;
 }
 
-/** True when a key press belongs to a form field, or is a shortcut with a modifier. */
+/**
+ * True when a key press belongs to a form field or a scrolling panel (whose arrows scroll it,
+ * LU-4), or is a shortcut with a modifier.
+ */
 function ownedKey(e: KeyboardEvent): boolean {
   if (e.altKey || e.ctrlKey || e.metaKey) return true;
   const t = e.target;
+  if (inScrollable(t)) return true;
   return t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 }
 

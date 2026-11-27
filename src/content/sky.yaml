@@ -1,29 +1,44 @@
-# The content layer of the sky: one entry per constellation.
+# The content layer of the sky: one entry per section (constellation). The key lists them in
+# the order of constellationIds in src/content/schemas.ts.
 # anchor and size are fractions of the camera's sky region (SKY-2).
-# Positions are first guesses; phase 3 tunes them per composition.
+# Each label is also the section's name in the key and the title of its page (/research …).
 research:
   label: Research
   description: "[Placeholder]"
   anchor: [0.3, 0.35]
   size: [0.3, 0.3]
 projects:
-  label: Projects
+  label: Personal projects
   description: "[Placeholder]"
   anchor: [0.72, 0.3]
   size: [0.25, 0.25]
-beyond:
-  label: Beyond Work
+hobbies:
+  label: Hobbies
   description: "[Placeholder]"
-  anchor: [0.6, 0.72]
-  size: [0.25, 0.2]
+  anchor: [0.66, 0.62]
+  size: [0.3, 0.14]
+  # A zigzag, left to right (hobbies have no dates to order them by).
+  lines:
+    - [hiking, running]
+    - [running, cycling]
+    - [cycling, swimming]
+    - [swimming, spanish]
+learning:
+  label: Learning
+  description: "[Placeholder]"
+  anchor: [0.24, 0.64]
+  size: [0.14, 0.08]
+# Education and experience (SN-7): its stops are laid out by layout.ts, left to right by start
+# date, so only the box is set here. A low strip, clear of the key in the bottom-left corner.
+# Set `hidden: true` to leave Path out of the sky.
+path:
+  label: Path
+  description: "[Placeholder]"
+  anchor: [0.54, 0.86]
+  size: [0.72, 0.1]
 writing:
   label: Writing
   description: "[Placeholder]"
   anchor: [0.15, 0.75]
   size: [0.15, 0.15]
   hidden: true
-path:
-  label: Path
-  description: "[Placeholder]"
-  anchor: [0.5, 0.5]
-  size: [0.9, 0.15]

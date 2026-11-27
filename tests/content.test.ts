@@ -5,8 +5,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import {
-  beyondSchema,
+  activitySchema,
+  constellationIds,
   constellationSchema,
+  hobbySchema,
+  learningSchema,
   pathSchema,
   projectSchema,
   researchSchema,
@@ -31,7 +34,9 @@ function files(dir: string, ext: string): string[] {
 const starCollections = [
   ['research', researchSchema],
   ['projects', projectSchema],
-  ['beyond', beyondSchema],
+  ['hobbies', hobbySchema],
+  ['learning', learningSchema],
+  ['activities', activitySchema],
   ['writing', writingSchema],
 ] as const;
 
@@ -60,10 +65,23 @@ describe('content files', () => {
   });
 
   it('sky.yaml defines every constellation, each valid', () => {
-    for (const id of ['research', 'projects', 'beyond', 'writing', 'path']) {
+    for (const id of constellationIds) {
       expect(sky, `missing constellation ${id}`).toHaveProperty(id);
       expect(constellationSchema.safeParse(sky[id]).success).toBe(true);
     }
+  });
+
+  it('every activity belongs to an existing hobby', () => {
+    const hobbies = files('hobbies', '.mdx').map((f) => f.split(/[\\/]/).pop()?.replace(/\.mdx$/, ''));
+    for (const file of files('activities', '.mdx')) {
+      const { hobby } = frontMatter(file) as { hobby: string };
+      expect(hobbies, `${file} names hobby "${hobby}"`).toContain(hobby);
+    }
+  });
+
+  it('the five hobbies are the Hobbies stars', () => {
+    const titles = files('hobbies', '.mdx').map((f) => (frontMatter(f) as { title: string }).title);
+    expect(titles.sort()).toEqual(['Cycling', 'Hiking', 'Running', 'Spanish', 'Swimming']);
   });
 
   it('research has exactly one brightest star (the dissertation)', () => {

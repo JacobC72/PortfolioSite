@@ -1,0 +1,36 @@
+---
+/**
+ * One static page per item (PG-3): /research/<id>, /projects/<id>, /hobbies/<id>, /learning/<id>,
+ * /writing/<id> (published posts only) and /path/<id>. Each is the sky stage with the item's panel open, so a
+ * direct visit lands in the sky at that star, and the panel reads with JavaScript off.
+ */
+import type { GetStaticPaths } from 'astro';
+import { getEntry, render } from 'astro:content';
+import Panel from '../../components/Panel.astro';
+import SkyStage from '../../components/SkyStage.astro';
+import { itemText, loadItems, type Item } from '../../sky/content';
+
+export const getStaticPaths = (async () => {
+  const items = await loadItems();
+  return items.map((item) => ({ params: { collection: item.collection, id: item.entry.id }, props: { item } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  item: Item;
+}
+
+const { item } = Astro.props;
+const entry = await getEntry('site', 'site');
+if (!entry) throw new Error('src/content/site.yaml is missing');
+const site = entry.data;
+
+const { title, summary: description } = itemText(item);
+// Path stops are YAML (no body); every other item's MDX body goes in the panel.
+const Content = item.collection === 'path' ? null : (await render(item.entry)).Content;
+---
+
+<SkyStage site={site} title={`${title} · ${site.name}`} description={description} start="item">
+  <Panel site={site} item={item}>
+    {Content && <Content />}
+  </Panel>
+</SkyStage>

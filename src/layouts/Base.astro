@@ -38,6 +38,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
     --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --font-mono: ui-monospace, 'SF Mono', Consolas, monospace;
+    /* Star colours, one per section (SN-1, SN-6), as RGB channels: rgb(var(--section-path) / 0.6).
+     * Named by constellation id; used by the sky layer and its key. */
+    --section-research: 242 180 90;
+    --section-projects: 150 200 255;
+    --section-hobbies: 150 235 190;
+    --section-learning: 200 165 255;
+    --section-path: 255 150 185;
+    --section-writing: 235 225 200;
   }
 
   *,

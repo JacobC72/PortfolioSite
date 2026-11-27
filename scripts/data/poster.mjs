@@ -1,4 +1,4 @@
-// The landing's poster (LS-1): a still of the scene, shown at first paint and crossfaded into the
+// The landing's posters (LS-1): stills of the scene, shown at first paint and crossfaded into the
 // live canvas once it is ready. Shot from /lookdev (no HTML over the canvas) in deterministic mode
 // at the hero time, which is also what the live scene shows at load until phase 5.
 //
@@ -22,6 +22,14 @@ const FRAMES = {
   portrait: { width: 600, height: 800 }, // 1200 × 1600, aspect 0.75
 };
 
+// Two stills per composition: on the ground (`/`), and looking up (`/sky` and every item page, so
+// a direct visit never flashes the ground before the scene is live; SN-3, PG-3). /lookdev has no
+// stage script, so the look-up is set before the page loads, as the stage would set it.
+const VIEWS = {
+  '': null,
+  'sky-': { lift: 1, parallaxX: 0, parallaxY: 0, onSign: null, onSky: null, focus: { u: 0.5, v: 0.5, zoom: 0 } },
+};
+
 const base = process.argv[2] ?? 'serve';
 await mkdir(OUT, { recursive: true });
 await (base === 'serve' ? withPreview(shootAll) : shootAll(base));
@@ -29,8 +37,11 @@ await (base === 'serve' ? withPreview(shootAll) : shootAll(base));
 async function shootAll(base) {
 const browser = await chromium.launch({ args: ARGS });
 try {
-  for (const [name, viewport] of Object.entries(FRAMES)) {
+  for (const [prefix, view] of Object.entries(VIEWS))
+  for (const [frame, viewport] of Object.entries(FRAMES)) {
+    const name = `${prefix}${frame}`;
     const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+    if (view) await page.addInitScript((v) => (window.__view = v), view);
     await page.goto(`${base}/lookdev?${DEFAULT_QUERY}`);
     await page.waitForFunction(() => window.__sceneReady === true, null, { timeout: 90_000 });
     // A few more frames, so the reflection and post chain have settled.

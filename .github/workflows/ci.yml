@@ -4,13 +4,14 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Run by hand to debug one e2e test on CI's own runner in a couple of minutes:
-  #   gh workflow run ci.yml --ref <branch> -f grep="agree at rest"
+    types: [opened, synchronize, reopened, ready_for_review]
+  # Run the e2e job by hand (all of it, or one test in a couple of minutes):
+  #   gh workflow run ci.yml --ref <branch> [-f grep="agree at rest"]
   workflow_dispatch:
     inputs:
       grep:
         description: Playwright --grep filter for the e2e job
-        default: '@determinism|@landing'
+        default: '@determinism|@landing|@sky'
 
 jobs:
   check:
@@ -27,10 +28,14 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # SKY-7: two loads with the same ?t=&seed=&kp= must give identical pixels; and the landing's
-  # behaviour (LS, LU: poster crossfade, marker, look up and back, reduced motion). Visual
+  # SKY-7: two loads with the same ?t=&seed=&kp= must give identical pixels; the landing's
+  # behaviour (LS, LU: poster crossfade, marker, look up and back, reduced motion); and sky
+  # navigation (SN: labels, the glide, panels and history, direct visits, the keyboard list). Visual
   # baselines are platform-specific and checked locally, so they don't run here.
+  # Slow on CI's software renderer (~12 min), so it runs once per phase: when a (draft) PR is
+  # marked ready for review, or by hand. Every push runs only the check job above.
   determinism:
+    if: github.event_name == 'workflow_dispatch' || github.event.action == 'ready_for_review'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +50,7 @@ jobs:
       - run: npx playwright test --grep "$GREP" --max-failures=1
         env:
           CI: true
-          GREP: ${{ inputs.grep || '@determinism|@landing' }}
+          GREP: ${{ inputs.grep || '@determinism|@landing|@sky' }}
       # Traces and error context of any failing test, to inspect without re-running.
       - if: failure()
         uses: actions/upload-artifact@v4

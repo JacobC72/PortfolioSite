@@ -32,6 +32,12 @@ export interface Composition extends SignPlacement {
   auroraBase: number;
   /** Pitch after looking up (LU-1), degrees: high enough that the ridge leaves the frame. */
   skyPitch: number;
+  /**
+   * Where an opened star lands on screen (SN-3), as fractions of the width and height: beside
+   * the panel (landscape: the middle of the sky left of it; portrait: the strip above the sheet).
+   */
+  focusX: number;
+  focusY: number;
 }
 
 export interface Look {
@@ -134,6 +140,11 @@ export interface Look {
     /** Star brightness multiplier once in the sky. */
     starBoost: number;
   };
+  /** The fly-to (SN-3). */
+  focus: {
+    /** Field of view once flown in to a star, as a fraction of the rest one. */
+    fovScale: number;
+  };
   /** The signpost card in the foreground (src/scene/signpost.ts). */
   signpost: {
     /** Multiplies the image before the post chain's exposure and tone mapping. */
@@ -180,6 +191,9 @@ export const LOOK: Look = {
     auroraBase: 2,
     // The summit is about 17° up from here; with a 55° field the ridge clears the frame above 45°.
     skyPitch: 58,
+    // The panel takes the right ~40%: the star lands in the middle of the sky left of it.
+    focusX: 0.3,
+    focusY: 0.45,
     // The signpost in the lower left, over the dark near slope: post about 20% across, boards
     // from about 40% to 92% of the height, its foot out of frame.
     signX: 0.207,
@@ -200,6 +214,9 @@ export const LOOK: Look = {
     auroraBase: 6,
     // A 70° field needs more: the ridge clears the frame above about 52°.
     skyPitch: 64,
+    // The sheet covers the lower two thirds: the star lands in the strip of sky above it.
+    focusX: 0.5,
+    focusY: 0.16,
     // The signpost in the lower left, below the summit's ridge line, its lantern over the lake.
     signX: 0.43,
     signTop: 0.43,
@@ -262,6 +279,9 @@ export const LOOK: Look = {
   },
   lookUp: {
     starBoost: 1.15,
+  },
+  focus: {
+    fovScale: 0.7,
   },
   // The generated image is lit like a studio shot: darkened and drained a little to sit in the night.
   signpost: {

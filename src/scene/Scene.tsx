@@ -8,7 +8,7 @@
  */
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { type Mesh, PerspectiveCamera, Vector3, WebGPURenderer } from 'three/webgpu';
+import { Euler, type Mesh, PerspectiveCamera, Quaternion, Vector3, WebGPURenderer } from 'three/webgpu';
 import type { Star } from './data/stars';
 import { heightAt, gridToWorld, type Terrain } from './data/terrain';
 import { SCENE_FAILED, SCENE_READY } from './events';
@@ -23,6 +23,7 @@ import PerfOverlay from './PerfOverlay';
 import Post from './Post';
 import { afterProbe, initialTier, pixelRatio, targetFps, TIERS } from './quality';
 import { setSkyTime } from './shaders/uniforms';
+import { turnTo } from '../sky/focus';
 import { cardInCamera } from './signpost';
 import { getView } from './view';
 import { createStore, loadMilkyWay, loadStars, loadTerrain, type SceneStore } from './store';
@@ -122,6 +123,23 @@ interface WorldProps {
 /** The card's corners in its own frame (top left, top right, bottom right, bottom left). */
 const CARD_CORNERS = [new Vector3(-0.5, 0.5, 0), new Vector3(0.5, 0.5, 0), new Vector3(0.5, -0.5, 0), new Vector3(-0.5, -0.5, 0)];
 const scratch = new Vector3();
+/**
+ * The sky region (SKY-2, SN-2): a plane filling the frustum of the camera at rest in the sky.
+ * Far away, so like the real stars it turns with the view but hardly shifts with parallax's step.
+ */
+const SKY_DISTANCE = 20000;
+const SKY_CORNERS = [
+  [-1, 1],
+  [1, 1],
+  [1, -1],
+  [-1, -1],
+] as const;
+const restSky = new Euler();
+const restQuat = new Quaternion();
+const restPos = new Vector3();
+const inCamera = new Vector3();
+const turnQuat = new Quaternion();
+const turnAxis = new Vector3();
 /** Parallax at full offset: metres of camera shift, and degrees of turn. */
 const PARALLAX_STEP = 0.35;
 const PARALLAX_TURN = 0.8;
@@ -170,14 +188,7 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
     u.auroraAzimuth.value = c.auroraAzimuth * DEG;
     u.auroraWidth.value = c.auroraWidth * DEG;
     u.auroraBase.value = c.auroraBase * DEG;
-    // The aspect is kept in step here too: React Three Fiber applies a resize to the camera a
-    // frame or more late, and the signpost's text must match the card from the first frame.
     const aspect = size.width / size.height;
-    if (camera.fov !== c.fov || camera.aspect !== aspect) {
-      camera.fov = c.fov;
-      camera.aspect = aspect;
-      camera.updateProjectionMatrix();
-    }
     sky.position.copy(camera.position);
 
     // The signpost card: fixed in the world in front of the resting camera, so it covers the
@@ -190,6 +201,7 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
     // Look up (LU-1, LU-2): the page eases `lift` from 0 (ground) to 1 (sky); the camera tilts
     // by it, and the stars brighten a little as if the eyes were adjusting to the dark.
     const view = getView();
+    restPos.copy(camera.position);
     const pitch = c.pitch + (c.skyPitch - c.pitch) * view.lift;
     // LS-5: parallax is a small step sideways and up (so the near signpost moves against the far
     // mountains) plus a slight turn, like looking through a window.
@@ -199,6 +211,24 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
       0,
       'YXZ',
     );
+    // SN-3: the fly-to. The shortest turn from the rest sky view that puts the focused star on the
+    // composition's focus point (beside the panel), and a narrower field, both scaled by zoom.
+    let fov = c.fov;
+    const focus = view.focus;
+    if (focus.zoom > 0) {
+      const rest = { yaw: c.yaw, pitch: c.skyPitch, fov: c.fov };
+      const turn = turnTo(rest, aspect, focus.u, focus.v, c.focusX, c.focusY, store.look.focus.fovScale);
+      turnQuat.setFromAxisAngle(turnAxis.set(...turn.axis), turn.angle * focus.zoom);
+      camera.quaternion.premultiply(turnQuat);
+      fov += (turn.fov - c.fov) * focus.zoom;
+    }
+    // The aspect is kept in step here too: React Three Fiber applies a resize to the camera a
+    // frame or more late, and the signpost's text must match the card from the first frame.
+    if (camera.fov !== fov || camera.aspect !== aspect) {
+      camera.fov = fov;
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+    }
     scratch.set(view.parallaxX * PARALLAX_STEP, -view.parallaxY * PARALLAX_STEP * 0.5, 0).applyQuaternion(camera.quaternion);
     camera.position.add(scratch);
     u.starBoost.value = 1 + (store.look.lookUp.starBoost - 1) * view.lift;
@@ -213,6 +243,23 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
         quad.push(((scratch.x + 1) / 2) * size.width, ((1 - scratch.y) / 2) * size.height);
       }
       view.onSign(quad);
+    }
+
+    // Tell the page where the sky region is on screen, so the constellations stay on the sky.
+    if (view.onSky) {
+      camera.updateMatrixWorld();
+      restQuat.setFromEuler(restSky.set(c.skyPitch * DEG, -c.yaw * DEG, 0, 'YXZ'));
+      const halfH = SKY_DISTANCE * Math.tan((c.fov * Math.PI) / 360);
+      const halfW = halfH * aspect;
+      const quad: number[] = [];
+      let behind = false;
+      for (const [sx, sy] of SKY_CORNERS) {
+        scratch.set(sx * halfW, sy * halfH, -SKY_DISTANCE).applyQuaternion(restQuat).add(restPos);
+        if (inCamera.copy(scratch).applyMatrix4(camera.matrixWorldInverse).z >= 0) behind = true;
+        scratch.project(camera);
+        quad.push(((scratch.x + 1) / 2) * size.width, ((1 - scratch.y) / 2) * size.height);
+      }
+      view.onSky(behind ? null : quad);
     }
 
     if (++frames.current === 3) {

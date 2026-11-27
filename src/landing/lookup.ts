@@ -36,7 +36,13 @@ export class LookUp {
   /** Reduced motion: seconds into the current fade (0 to 2 × FADE_SECONDS), or null when idle. */
   private fade: number | null = null;
 
-  constructor(private readonly reducedMotion: boolean) {}
+  /** `start` is where the view begins: 0 on the ground (`/`), 1 in the sky (`/sky`, item pages). */
+  constructor(
+    private readonly reducedMotion: boolean,
+    start: 0 | 1 = 0,
+  ) {
+    this.t = this.target = start;
+  }
 
   up(): void {
     this.go(1);

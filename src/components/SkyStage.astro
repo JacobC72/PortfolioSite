@@ -1,0 +1,253 @@
+---
+/**
+ * The one stage every sky route shares: `/` (the landing, on the ground), `/sky` (already
+ * looking up) and each item's page (in the sky, with that item's panel open; PG-3). A still of
+ * the night scene at first paint crossfades into the live canvas (LS-1); the signpost marker
+ * stands in the foreground (LS-6); the constellations and the key show in the sky (LU-3, SN-6).
+ *
+ * `start` says where the view begins; `data-view` is set to match in the HTML, so the sky layer
+ * shows before (and without) JavaScript. The panel, if any, comes in through the slot.
+ */
+import type { Site } from '../content/schemas';
+import Base from '../layouts/Base.astro';
+import Scene from '../scene/Scene';
+import Signpost from './Signpost.astro';
+// Imported for its styles: a panel fetched on /, /sky or another item's page must be styled too.
+import Panel from './Panel.astro';
+import SkyKey from './SkyKey.astro';
+import SkyLayer from './SkyLayer.astro';
+import SkyNav from './SkyNav.astro';
+
+interface Props {
+  site: Site;
+  title: string;
+  description: string;
+  /** Where the view starts: on the ground, in the sky, or in the sky at an item. */
+  start: 'ground' | 'sky' | 'item';
+}
+
+const { site, title, description, start } = Astro.props;
+const view = start === 'ground' ? 'ground' : 'sky';
+// The still under the live canvas: the ground, or the sky already looked up to (so a direct visit
+// to /sky or an item never flashes the ground).
+const poster = view === 'ground' ? '/poster/' : '/poster/sky-';
+// Never rendered; the reference keeps Panel's styles in this page's bundle.
+void Panel;
+---
+
+<Base title={title} description={description}>
+  <!-- --lift starts at the right end, so the ground prompt never flashes on a sky route. -->
+  <main
+    class="landing"
+    data-landing
+    data-scene="poster"
+    data-start={start}
+    data-view={view}
+    data-title-ground={site.name}
+    data-title-sky={site.skyPage.title}
+    style={`--lift:${view === 'sky' ? 1 : 0}`}
+  >
+    <div class="stage">
+      <picture data-poster>
+        <source media="(orientation: portrait)" type="image/avif" srcset={`${poster}portrait.avif`} />
+        <source media="(orientation: portrait)" type="image/webp" srcset={`${poster}portrait.webp`} />
+        <source type="image/avif" srcset={`${poster}landscape.avif`} />
+        <img src={`${poster}landscape.webp`} alt="" fetchpriority="high" decoding="async" />
+      </picture>
+      <div class="live" data-live>
+        <Scene client:only="react" alt={site.scene.alt} />
+      </div>
+      <p class="unsupported">{site.scene.unsupported}</p>
+    </div>
+
+    <SkyLayer />
+    <SkyKey site={site} />
+    <Signpost site={site} />
+
+    <p class="prompt" aria-hidden="true">
+      <span class="prompt-scroll">{site.marker.scrollPrompt}</span>
+      <span class="prompt-swipe">{site.marker.swipePrompt}</span>
+    </p>
+
+    <!-- LU-2: the way back from the sky, for touch and keyboard users (shown in the sky only). -->
+    <button type="button" class="back" data-look-down hidden={view !== 'sky'}>
+      <svg viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1 V12 M1.5 8 L6 12.5 L10.5 8"></path></svg>
+      {site.marker.lookDown}
+    </button>
+
+    <!-- SN-5: every star and section by keyboard, right after the way back. -->
+    <SkyNav site={site} inert={view !== 'sky'} />
+
+    <!-- LU-5: with reduced motion the view fades through black instead of tilting. -->
+    <div class="curtain" aria-hidden="true"></div>
+
+    <slot />
+  </main>
+  <noscript><style>[data-look-up], [data-look-down] { display: none; } .landing .unsupported { display: block; }</style></noscript>
+</Base>
+
+<script>
+  import '../landing/stage';
+</script>
+
+<style>
+  /* The stage is the size container the signpost's text layer is placed against (cqw, cqh). */
+  .landing {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--night);
+    container-type: size;
+    /* Vertical swipes drive the view (LU-1), so the browser must not pan; pinch zoom still works. */
+    touch-action: pinch-zoom;
+    overscroll-behavior: none;
+  }
+
+  /*
+   * In the sky over a still (no JavaScript, or before the scene is live), there is no signpost
+   * under the sign's text: hide it. Once live, the scene carries it out of frame with the tilt.
+   */
+  .landing[data-view='sky']:not([data-scene='live']) :global([data-sign]) {
+    visibility: hidden;
+  }
+
+  /* Without a renderer the view can't tilt: the Look up board is hidden. */
+  .landing[data-scene='failed'] :global([data-look-up]) {
+    display: none;
+  }
+
+  .back {
+    position: absolute;
+    left: 50%;
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+    translate: -50% 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.7rem 1.1rem;
+    border: 1px solid rgb(242 180 90 / 0.35);
+    border-radius: 999px;
+    background: rgb(5 7 15 / 0.55);
+    color: var(--amber);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+
+  .back[hidden] {
+    display: none;
+  }
+
+  .back svg {
+    width: 0.8em;
+    height: 0.95em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .back:hover {
+    background: rgb(5 7 15 / 0.8);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .back {
+      animation: rise 0.6s ease both;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: -50% 0.5rem;
+    }
+  }
+
+  .curtain {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: var(--curtain, 0);
+    pointer-events: none;
+  }
+
+  .stage,
+  .stage picture,
+  .live,
+  .live :global(.scene) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* LS-1: the live canvas fades in over the poster (a fade is fine under reduced motion too). */
+  .live {
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  .landing[data-scene='live'] .live {
+    opacity: 1;
+  }
+
+  .unsupported {
+    display: none;
+    position: absolute;
+    inset: 1rem 1rem auto;
+    margin: 0;
+    text-align: center;
+    color: var(--ink-quiet);
+  }
+
+  .landing[data-scene='failed'] .unsupported {
+    display: block;
+  }
+
+  /* A quiet prompt at the bottom edge: scroll on desktop, swipe on touch. */
+  /* Bottom right, over the dark slope: the lake makes the centre too bright to read it. */
+  .prompt {
+    position: absolute;
+    right: 1.5rem;
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-quiet);
+    opacity: calc(1 - var(--lift, 0) * 3);
+    pointer-events: none;
+  }
+
+  .prompt-swipe {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .prompt-scroll {
+      display: none;
+    }
+
+    .prompt-swipe {
+      display: inline;
+    }
+  }
+
+  @media (orientation: portrait) {
+    .prompt {
+      right: 1rem;
+    }
+  }
+</style>
