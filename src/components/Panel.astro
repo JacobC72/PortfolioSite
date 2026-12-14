@@ -10,7 +10,7 @@
  * body comes in through the slot. Every label comes from site.yaml (panel).
  */
 import type { Site } from '../content/schemas';
-import { type Item, type Section } from '../sky/content';
+import { loadSections, type Item, type Section } from '../sky/content';
 import { itemHref, sectionHref } from '../sky/layout';
 import ItemBody from './ItemBody.astro';
 import { aboutView, itemView, sectionView } from './panel-view';
@@ -28,10 +28,23 @@ const [v, href, key] = section
     ? [itemView(site, item), itemHref(item.collection, item.entry.id), `${item.collection}-${item.entry.id}`]
     : [aboutView(site, about), '/about', 'about'];
 const titleId = `panel-title-${key}`;
+// An item page links back to its section page (a hidden section, e.g. Writing, has none). Inside
+// the stage the link opens the section in place, like any section link (stage.ts).
+const home = item ? (await loadSections()).find((s) => s.id === item.collection) : undefined;
 ---
 
 <article class="panel" aria-labelledby={titleId} data-panel={href} data-scrollable tabindex="-1">
-  <a class="close" href="/sky" data-panel-close>
+  {
+    home && (
+      <a class="pill back" href={sectionHref(home.id)} data-panel-back>
+        <svg viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M7.5 1.5 L3 6 L7.5 10.5" />
+        </svg>
+        {site.panel.back} {home.label}
+      </a>
+    )
+  }
+  <a class="pill close" href="/sky" data-panel-close>
     <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5 L10.5 10.5 M10.5 1.5 L1.5 10.5"></path></svg>
     {site.panel.close}
   </a>
@@ -120,14 +133,13 @@ const titleId = `panel-title-${key}`;
     }
   }
 
-  .close {
+  /* Back (to the section) on the left and Close (to the open sky) on the right, both pinned. */
+  .pill {
     position: sticky;
     top: 0;
-    float: right;
     display: inline-flex;
     align-items: center;
     gap: 0.5em;
-    margin: 0 -0.75rem 0 1rem;
     padding: 0.5rem 0.75rem;
     border-radius: 999px;
     background: rgb(8 11 24 / 0.6);
@@ -139,16 +151,27 @@ const titleId = `panel-title-${key}`;
     text-decoration: none;
   }
 
-  .close:hover {
+  .close {
+    float: right;
+    margin: 0 -0.75rem 0 1rem;
+  }
+
+  .back {
+    float: left;
+    margin: 0 1rem 0 -0.75rem;
+  }
+
+  .pill:hover {
     color: var(--ink);
   }
 
-  .close svg {
+  .pill svg {
     width: 0.7em;
     height: 0.7em;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.6;
     stroke-linecap: round;
+    stroke-linejoin: round;
   }
 </style>

@@ -209,6 +209,8 @@ export const siteSchema = z.object({
   /** The glass panel an item opens in (SN-3). */
   panel: z.object({
     close: z.string().min(1),
+    /** An item page's link back to its section page, before the section's name ("Back to"). */
+    back: z.string().min(1),
     /** End of an open-ended Path stop's dates. */
     present: z.string().min(1),
     links: z.object({

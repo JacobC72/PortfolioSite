@@ -131,6 +131,7 @@ describe('site schema', () => {
     },
     panel: {
       close: 'Close',
+      back: 'Back to',
       present: 'Present',
       links: { report: 'r', code: 'c', slides: 's', live: 'l' },
       demo: { video: 'v', live: 'l' },
@@ -151,6 +152,9 @@ describe('site schema', () => {
 
   it('requires the panel copy: close and link labels (SN-3, SN-4)', () => {
     expect(siteSchema.safeParse({ ...site, panel: { ...site.panel, close: '' } }).success).toBe(false);
+    expect(siteSchema.safeParse({ ...site, panel: { ...site.panel, back: '' } }).success).toBe(false);
+    const { back: _back, ...noBack } = site.panel;
+    expect(siteSchema.safeParse({ ...site, panel: noBack }).success).toBe(false);
     const { slides: _slides, ...links } = site.panel.links;
     expect(siteSchema.safeParse({ ...site, panel: { ...site.panel, links } }).success).toBe(false);
   });

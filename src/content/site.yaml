@@ -42,6 +42,7 @@ sky:
   navLabel: The sky's constellations
 panel:
   close: Close
+  back: Back to
   present: Present
   links:
     report: Report

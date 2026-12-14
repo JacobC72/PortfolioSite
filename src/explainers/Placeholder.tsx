@@ -13,8 +13,8 @@ export default function Placeholder() {
   const [live, setLive] = useState(false);
   useEffect(() => setLive(true), []);
   return (
-    <div className="explainer-placeholder" data-hydrated={live ? '' : undefined}>
-      <div className="bar" style={{ width: `${value}%` }} />
+    // data-value lets a test see React handle the slider (there is nothing visible to move yet).
+    <div className="explainer-placeholder" data-hydrated={live ? '' : undefined} data-value={value}>
       <input type="range" min={0} max={100} value={value} aria-label={PLACEHOLDER} onChange={(e) => setValue(Number(e.target.value))} />
       <p>{PLACEHOLDER}</p>
     </div>

@@ -219,11 +219,10 @@ test.describe('templates @pages', () => {
     await explainer.scrollIntoViewIfNeeded();
     await expect(explainer.locator('[data-hydrated]')).toBeAttached();
     expect(loaded).toHaveLength(1);
-    // It is interactive: the slider moves the bar.
-    const bar = explainer.locator('.bar');
-    const before = await bar.evaluate((b) => b.getBoundingClientRect().width);
+    // It is interactive: React follows the slider. It is the stand-in's only control (no bar).
+    await expect(explainer.locator('.explainer-placeholder > :not(input, p)')).toHaveCount(0);
     await explainer.locator('input[type="range"]').fill('90');
-    expect(await bar.evaluate((b) => b.getBoundingClientRect().width)).toBeGreaterThan(before);
+    await expect(explainer.locator('[data-value]')).toHaveAttribute('data-value', '90');
   });
 
   test('PG-2: an explainer also hydrates in a panel opened in place', async ({ page, isMobile }) => {
@@ -235,6 +234,28 @@ test.describe('templates @pages', () => {
     const explainer = page.locator('[data-panel="/research/multimodal-rag"] [data-explainer="placeholder"]');
     await explainer.scrollIntoViewIfNeeded();
     await expect(explainer.locator('[data-hydrated]')).toBeAttached();
+  });
+
+  test('PG-3: an item page\'s Back opens its section in place, without a reload; Close stays', async ({ page, isMobile }) => {
+    const press = (l: ReturnType<Page['locator']>) => (isMobile ? l.tap() : l.click());
+    await open(page, '/research/multimodal-rag');
+    const back = page.locator('[data-panel="/research/multimodal-rag"] [data-panel-back]');
+    await expect(back).toHaveAttribute('href', '/research');
+    await expect(back).toBeVisible();
+    await expect(page.locator('[data-panel="/research/multimodal-rag"] [data-panel-close]')).toBeVisible();
+    // A mark on the window: a reload would lose it.
+    await page.evaluate(() => ((window as unknown as { __mark: number }).__mark = 1));
+    await press(back);
+    await expect(page.locator('[data-panel="/research"]')).toBeVisible();
+    expect(pathOf(page)).toBe('/research');
+    // From the section, into an item and Back again, all in place.
+    await press(page.locator('[data-panel="/research"] a.card[href="/research/formality-bias"]'));
+    await press(page.locator('[data-panel="/research/formality-bias"] [data-panel-back]'));
+    await expect(page.locator('[data-panel="/research"]')).toBeVisible();
+    expect(pathOf(page)).toBe('/research');
+    expect(await page.evaluate(() => (window as unknown as { __mark?: number }).__mark)).toBe(1);
+    // Section and About panels have no Back.
+    await expect(page.locator('[data-panel-back]')).toHaveCount(0);
   });
 
   test('PG-1: section pages show cards; Path is a timeline; Hobbies a list', async ({ page }) => {
@@ -279,6 +300,12 @@ test.describe('plain view @pages', () => {
     const levels = await page.locator('h1, h2, h3, h4, h5, h6').evaluateAll((hs) => hs.map((h) => Number(h.tagName[1])));
     expect(levels.filter((l) => l === 1)).toHaveLength(1);
     for (let i = 1; i < levels.length; i++) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(1);
+    // Path comes first after About, in the contents and the page.
+    expect(await page.locator('main > section').evaluateAll((s) => s.map((e) => e.id).slice(0, 3))).toEqual(['about', 'path', 'research']);
+    expect(await page.locator('.contents li a').evaluateAll((as) => as.map((a) => a.getAttribute('href')).slice(0, 3))).toEqual(['#about', '#path', '#research']);
+    // Section headings are clearly larger than the item titles.
+    const size = (sel: string) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+    expect(await size('main > section > h2')).toBeGreaterThan((await size('main h3')) * 1.2);
     // The way back, and the skip link to the work.
     await expect(page.locator('a[href="/"]')).toBeVisible();
     await page.keyboard.press('Tab');

@@ -2,8 +2,8 @@
 /**
  * PG-4: the plain view. The whole site on one fast, linear page with no 3D and no client
  * JavaScript: for people in a hurry, slow connections, printing and screen readers (the
- * screen-reader-first route). Name, one-liner, contact and CV; About; then every section in the
- * key's order with each item in full, read through the same ItemBody as the panels.
+ * screen-reader-first route). Name, one-liner, contact and CV; About; then every section (Path
+ * first, then the key's order) with each item in full, read through the same ItemBody as the panels.
  */
 import { getEntry, render } from 'astro:content';
 import ItemBody from '../components/ItemBody.astro';
@@ -14,7 +14,9 @@ import { contactLinks, itemView } from '../components/panel-view';
 import Base from '../layouts/Base.astro';
 import { loadSections } from '../sky/content';
 
-const [siteEntry, about, sections] = await Promise.all([getEntry('site', 'site'), getEntry('about', 'about'), loadSections()]);
+const [siteEntry, about, skySections] = await Promise.all([getEntry('site', 'site'), getEntry('about', 'about'), loadSections()]);
+// Path (education and experience) comes first, as on a CV; then the key's order.
+const sections = [...skySections.filter((s) => s.id === 'path'), ...skySections.filter((s) => s.id !== 'path')];
 if (!siteEntry) throw new Error('src/content/site.yaml is missing');
 if (!about) throw new Error('src/content/about/about.mdx is missing');
 const site = siteEntry.data;
@@ -190,21 +192,22 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
     margin-top: 4rem;
   }
 
+  /* Section headings are clearly larger than the item titles below them (h3, up to 1.75rem). */
   section > h2 {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.9rem;
     margin: 0;
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    font-weight: 400;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 1.7rem + 1.6vw, 2.75rem);
+    font-weight: 500;
+    line-height: 1.1;
   }
 
   .dot {
-    width: 0.65rem;
-    height: 0.65rem;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
     border-radius: 50%;
     background: radial-gradient(circle, #fff 0 18%, rgb(var(--section) / 0.85) 35%, transparent 72%);
   }
