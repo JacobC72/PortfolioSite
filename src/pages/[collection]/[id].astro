@@ -7,8 +7,9 @@
 import type { GetStaticPaths } from 'astro';
 import { getEntry, render } from 'astro:content';
 import Panel from '../../components/Panel.astro';
+import ExplainerLive from '../../components/explainers/ExplainerLive.astro';
 import SkyStage from '../../components/SkyStage.astro';
-import { itemText, loadItems, type Item } from '../../sky/content';
+import { itemText, loadItems, loadSections, type Item } from '../../sky/content';
 
 export const getStaticPaths = (async () => {
   const items = await loadItems();
@@ -25,12 +26,15 @@ if (!entry) throw new Error('src/content/site.yaml is missing');
 const site = entry.data;
 
 const { title, summary: description } = itemText(item);
+// "Item · Section · Jacob Crossley": the section is the constellation the item's star is in.
+const section = (await loadSections()).find((s) => s.id === item.collection);
+const pageTitle = [title, section?.label, site.name].filter(Boolean).join(' · ');
 // Path stops are YAML (no body); every other item's MDX body goes in the panel.
 const Content = item.collection === 'path' ? null : (await render(item.entry)).Content;
 ---
 
-<SkyStage site={site} title={`${title} · ${site.name}`} description={description} start="item">
+<SkyStage site={site} title={pageTitle} description={description} start="item" og={item.collection} type="article">
   <Panel site={site} item={item}>
-    {Content && <Content />}
+    {Content && <Content components={{ Explainer: ExplainerLive }} />}
   </Panel>
 </SkyStage>

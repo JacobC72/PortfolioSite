@@ -11,7 +11,7 @@ on:
     inputs:
       grep:
         description: Playwright --grep filter for the e2e job
-        default: '@determinism|@landing|@sky'
+        default: '@determinism|@landing|@sky|@pages'
 
 jobs:
   check:
@@ -27,6 +27,7 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      - run: npm run test:dist
 
   # SKY-7: two loads with the same ?t=&seed=&kp= must give identical pixels; the landing's
   # behaviour (LS, LU: poster crossfade, marker, look up and back, reduced motion); and sky
@@ -50,11 +51,36 @@ jobs:
       - run: npx playwright test --grep "$GREP" --max-failures=1
         env:
           CI: true
-          GREP: ${{ inputs.grep || '@determinism|@landing|@sky' }}
+          GREP: ${{ inputs.grep || '@determinism|@landing|@sky|@pages' }}
       # Traces and error context of any failing test, to inspect without re-running.
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-results
           path: test-results/
+          retention-days: 7
+
+  # Lighthouse 95+ in all four categories on the plain view and two content pages (median of
+  # five runs, mobile emulation; lighthouserc.cjs). Once per phase, with the e2e job.
+  lighthouse:
+    if: github.event_name == 'workflow_dispatch' || github.event.action == 'ready_for_review'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run lighthouse
+        env:
+          CI: true
+      # Every run's report, to read the scores and see what failed.
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: .lighthouseci/
           retention-days: 7

@@ -1,0 +1,487 @@
+---
+/**
+ * The content of a page, in a fixed section order (PG-1). The glass panel (Panel.astro) puts it in
+ * its frame with the title as the page's h1; the plain view (/plain) lists every item with its
+ * title one level down.
+ *
+ * - Research: title, summary, context and date; headline figures; the MDX body (the problem, the
+ *   explainer, approach and findings, what's next); links; tags.
+ * - Build: the same frame with the demo first, under the title.
+ * - Path, Learning, Hobbies: the same frame, with highlights in place of figures.
+ * - A section: its description, then its items as cards (title, one line, context or date, the top
+ *   figure, tags, "in progress" for a nebula), as a timeline (Path), or as a list (Hobbies).
+ * The headings inside a body are the content's own; a content test checks their order.
+ */
+import type { PageView } from './panel-view';
+
+interface Props {
+  view: PageView;
+  titleId: string;
+  /** The title's heading level: 1 in a panel (the page's heading), 3 in the plain view. */
+  level?: 1 | 3;
+}
+
+const { view: v, titleId, level = 1 } = Astro.props;
+const Title = level === 1 ? 'h1' : 'h3';
+---
+
+<header>
+  {
+    (v.context || v.when) && (
+      <p class="meta">
+        {v.context && <span>{v.context}</span>}
+        {v.when && <span>{v.when}</span>}
+      </p>
+    )
+  }
+  <Title id={titleId} class="title">{v.title}</Title>
+  {v.summary && <p class="summary">{v.summary}</p>}
+</header>
+
+{
+  v.demo && (
+    <div class="demo" data-demo>
+      {v.demo.video && (
+        <video src={v.demo.video} poster={v.demo.poster} aria-label={v.demo.videoLabel} controls muted playsinline preload="none" />
+      )}
+      {v.demo.live && (
+        <a class="demo-live" href={v.demo.live.href}>
+          {v.demo.live.label}
+        </a>
+      )}
+    </div>
+  )
+}
+
+{
+  v.metrics.length > 0 && (
+    <dl class="metrics">
+      {v.metrics.map((m) => (
+        <div>
+          <dt>{m.label}</dt>
+          <dd>{m.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+{
+  v.highlights.length > 0 && (
+    <ul class="highlights">
+      {v.highlights.map((h) => (
+        <li>{h}</li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  v.entries.length > 0 && v.layout === 'cards' && (
+    <ul class="entries cards" data-entries="cards">
+      {v.entries.map((e) => (
+        <li>
+          <a href={e.href} class:list={['card', { forming: e.forming }]}>
+            {(e.context || e.when) && (
+              <span class="card-meta">
+                {e.context && <span>{e.context}</span>}
+                {e.when && <span>{e.when}</span>}
+              </span>
+            )}
+            <span class="entry-title">{e.title}</span>
+            {e.forming && <span class="forming-mark">{v.formingLabel}</span>}
+            <span class="entry-summary">{e.summary}</span>
+            {e.figure && (
+              <span class="card-figure">
+                <span class="figure-value">{e.figure.value}</span>
+                <span class="figure-label">{e.figure.label}</span>
+              </span>
+            )}
+            {e.tags.length > 0 && (
+              <span class="card-tags">
+                {e.tags.map((t) => (
+                  <span>{t}</span>
+                ))}
+              </span>
+            )}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  v.entries.length > 0 && v.layout === 'timeline' && (
+    <ol class="entries timeline" data-entries="timeline">
+      {v.entries.map((e) => (
+        <li>
+          <a href={e.href}>
+            {e.when && <span class="stop-when">{e.when}</span>}
+            <span class="entry-title">{e.title}</span>
+            {e.context && <span class="stop-role">{e.context}</span>}
+            {e.summary && <span class="entry-summary">{e.summary}</span>}
+          </a>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+{
+  v.entries.length > 0 && (v.layout ?? 'list') === 'list' && (
+    <ul class="entries list" data-entries="list">
+      {v.entries.map((e) => (
+        <li>
+          <a href={e.href}>
+            <span class="entry-title">{e.title}</span>
+            <span class="entry-summary">{e.summary}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+<div class="body"><slot /></div>
+
+{
+  v.links.length > 0 && (
+    <ul class="links">
+      {v.links.map((l) => (
+        <li>
+          <a href={l.href} download={l.download}>
+            {l.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  v.tags.length > 0 && (
+    <ul class="tags">
+      {v.tags.map((t) => (
+        <li>{t}</li>
+      ))}
+    </ul>
+  )
+}
+
+<style>
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0 0 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem);
+    font-weight: 500;
+    line-height: 1.15;
+  }
+
+  h3.title {
+    font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.75rem);
+  }
+
+  .summary {
+    margin: 0.9rem 0 0;
+    font-size: 1.05rem;
+    color: var(--ink-quiet);
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 1.25rem;
+    margin: 2rem 0 0;
+  }
+
+  .metrics div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 0.3rem;
+  }
+
+  .metrics dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .metrics dt {
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--ink-quiet);
+  }
+
+  .highlights {
+    margin: 1.75rem 0 0;
+    padding-left: 1.1rem;
+  }
+
+  .highlights li + li {
+    margin-top: 0.5rem;
+  }
+
+  /* A build's demo, first under the title. */
+  .demo {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    margin: 1.75rem 0 0;
+  }
+
+  .demo video {
+    width: 100%;
+    border-radius: 0.6rem;
+    border: 1px solid rgb(232 236 246 / 0.12);
+    background: #000;
+  }
+
+  .demo-live {
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    background: rgb(242 180 90 / 0.14);
+    border: 1px solid rgb(242 180 90 / 0.5);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+
+  /* A section's items, each linking to the item's page. */
+  .entries {
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .entries a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    text-decoration: none;
+  }
+
+  .entry-title {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+
+  .entries a:hover .entry-title,
+  .entries a:focus-visible .entry-title {
+    color: var(--amber);
+  }
+
+  .entry-summary {
+    font-size: 0.9rem;
+    color: var(--ink-quiet);
+  }
+
+  /* Cards (Research, Personal projects, Learning). */
+  .cards {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .card {
+    padding: 1rem 1.1rem 1.1rem;
+    border: 1px solid rgb(232 236 246 / 0.1);
+    border-radius: 0.8rem;
+    background: rgb(232 236 246 / 0.03);
+    transition:
+      border-color 0.2s ease,
+      background 0.2s ease;
+  }
+
+  .card:hover,
+  .card:focus-visible {
+    border-color: rgb(242 180 90 / 0.4);
+    background: rgb(242 180 90 / 0.05);
+  }
+
+  .card.forming {
+    border-style: dashed;
+  }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.9rem;
+    margin-bottom: 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .forming-mark {
+    align-self: flex-start;
+    padding: 0.1rem 0.55rem;
+    border: 1px dashed rgb(200 190 255 / 0.5);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgb(220 210 255);
+  }
+
+  .card-figure {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+  }
+
+  .figure-value {
+    flex: none;
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .figure-label {
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--ink-quiet);
+  }
+
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.6rem;
+  }
+
+  .card-tags span {
+    padding: 0.05rem 0.55rem;
+    border: 1px solid rgb(232 236 246 / 0.14);
+    border-radius: 999px;
+    font-size: 0.72rem;
+    color: var(--ink-quiet);
+  }
+
+  /* The Path timeline: a rail with a stop for each place, newest first. */
+  .timeline {
+    position: relative;
+    padding-left: 1.5rem;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0.3rem;
+    top: 0.6rem;
+    bottom: 0.6rem;
+    width: 1px;
+    background: linear-gradient(rgb(var(--section-path) / 0.6), rgb(var(--section-path) / 0.15));
+  }
+
+  .timeline li {
+    position: relative;
+  }
+
+  .timeline li + li {
+    margin-top: 1.4rem;
+  }
+
+  .timeline li::before {
+    content: '';
+    position: absolute;
+    left: -1.5rem;
+    top: 0.3rem;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 18%, rgb(var(--section-path) / 0.9) 38%, transparent 75%);
+  }
+
+  .stop-when {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .stop-role {
+    font-size: 0.9rem;
+    color: var(--ink);
+  }
+
+  /* A plain list (Hobbies, until phase 6 adds stats). */
+  .list {
+    border-top: 1px solid rgb(232 236 246 / 0.1);
+  }
+
+  .list a {
+    padding: 0.9rem 0;
+    border-bottom: 1px solid rgb(232 236 246 / 0.1);
+  }
+
+  .body :global(:is(h2, h4)) {
+    margin: 2rem 0 0.5rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 500;
+  }
+
+  .body :global(p) {
+    margin: 0 0 1rem;
+    color: var(--ink-quiet);
+  }
+
+  .tags,
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .links + .tags {
+    margin-top: 1rem;
+  }
+
+  .tags li {
+    padding: 0.2rem 0.65rem;
+    border: 1px solid rgb(232 236 246 / 0.16);
+    border-radius: 999px;
+    font-size: 0.8rem;
+    color: var(--ink-quiet);
+  }
+
+  .links a {
+    display: inline-block;
+    padding: 0.45rem 1rem;
+    border: 1px solid rgb(242 180 90 / 0.4);
+    border-radius: 999px;
+    text-decoration: none;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+</style>

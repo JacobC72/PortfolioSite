@@ -9,6 +9,8 @@
  *   visit) replaces it with `/sky`.
  * - Looking up or down replaces `/` with `/sky` or back, so Back never tilts the view.
  * - Looking down with a panel open closes it and goes on down to the ground.
+ * - Opening a page from the ground (the corner menu) pushes it and looks up on the way. A page
+ *   with no star (About) opens over the sky at rest.
  * - Back and Forward (popstate) bring the view to whatever the URL says.
  */
 
@@ -60,12 +62,12 @@ export function startRoute(path: string, open: string | null, place: Place): Rou
 export function route(s: RouteState, e: RouteEvent): { state: RouteState; effects: Effect[] } {
   switch (e.type) {
     case 'open': {
-      if (s.open === e.href || s.place === 'ground') return { state: s, effects: [] };
+      if (s.open === e.href) return { state: s, effects: [] };
       const history: Effect = s.open ? { type: 'replace', url: e.href } : { type: 'push', url: e.href };
-      return {
-        state: { ...s, path: e.href, open: e.href, pushed: s.open ? s.pushed : true },
-        effects: [{ type: 'show', href: e.href }, history],
-      };
+      const effects: Effect[] = [{ type: 'show', href: e.href }, history];
+      // From the ground (the corner menu, SW-1): look up on the way.
+      if (s.place === 'ground') effects.push({ type: 'rise' });
+      return { state: { ...s, path: e.href, open: e.href, pushed: s.open ? s.pushed : true }, effects };
     }
     case 'close': {
       if (!s.open) return { state: s, effects: [] };

@@ -80,8 +80,15 @@ describe('sky router (SN-3, SN-4, PG-3)', () => {
     expect(state).toMatchObject({ path: '/', open: null, pushed: false, place: 'ground' });
   });
 
-  it('stars cannot be opened from the ground', () => {
-    expect(run(startRoute('/', null, 'ground'), { type: 'open', href: A }).effects).toEqual([]);
+  it('opening from the ground (the menu, SW-1) pushes, shows and looks up', () => {
+    const { state, effects } = run(startRoute('/', null, 'ground'), { type: 'open', href: A });
+    expect(effects).toEqual([{ type: 'show', href: A }, { type: 'push', url: A }, { type: 'rise' }]);
+    expect(state).toMatchObject({ path: A, open: A, pushed: true });
+    // Arriving in the sky keeps the page's URL; Back closes it and looks down again.
+    const up = run(state, { type: 'arrive', place: 'sky' });
+    expect(up.effects).toEqual([]);
+    const back = run(up.state, { type: 'pop', path: '/', target: null, pushed: false });
+    expect(back.effects).toEqual([{ type: 'hide' }, { type: 'fall' }]);
   });
 
   it('Back to an item from the ground looks up and opens it', () => {

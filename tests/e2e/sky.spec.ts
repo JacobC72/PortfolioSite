@@ -15,6 +15,8 @@ async function open(page: Page, path = '/sky'): Promise<void> {
   const viewport = page.viewportSize();
   if (viewport) await page.mouse.move(viewport.width / 2, viewport.height / 2);
   await page.goto(`${path}?${QUERY}`);
+  // Content pages start the scene on the first input (client:interaction): a key that does nothing.
+  await page.keyboard.press('Shift');
   await expect(page.locator('[data-landing]')).toHaveAttribute('data-scene', 'live', { timeout: 90_000 });
 }
 
@@ -84,8 +86,9 @@ test.describe('sky layer @sky', () => {
     const [x0, y0] = await centre(s);
     expect(Math.abs(x0 - (uv[0] ?? 0) * size.width)).toBeLessThan(1.5);
     expect(Math.abs(y0 - (uv[1] ?? 0) * size.height)).toBeLessThan(1.5);
-    // The scene placed it in pixels, with no transform on the layer.
-    expect(await s.evaluate((el) => el.style.left)).toMatch(/px$/);
+    // The scene placed it (a translate from its CSS place, not a layout move), with no transform
+    // on the layer.
+    expect(await s.evaluate((el) => el.style.transform)).toMatch(/^translate\(/);
     expect(await page.locator('[data-sky]').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
 
     // Lean the view: the star moves with the sky, and its lines still meet it.
@@ -173,7 +176,7 @@ test.describe('sky layer @sky', () => {
     const panel = page.locator(`[data-panel="${href}"]`);
     await expect(panel).toBeVisible();
     await expect(panel).toBeFocused();
-    await expect.poll(() => page.evaluate(() => window.__zoomLog?.end ?? 0), { timeout: 20_000 }).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => window.__zoomLog?.end ?? 0)).toBeGreaterThan(0);
     const { start, end, values } = await page.evaluate(() => window.__zoomLog!);
     expect((end - start) / 1000).toBeGreaterThan(1.2);
     expect((end - start) / 1000).toBeLessThan(2);
@@ -199,7 +202,7 @@ test.describe('sky layer @sky', () => {
       else await page.goBack();
       await expect(page).toHaveURL(/\/sky(\?|$)/);
       await expect(page.locator('[data-panel]')).toHaveCount(0);
-      await expect.poll(() => page.evaluate(() => window.__view?.focus.zoom), { timeout: 20_000 }).toBe(0);
+      await expect.poll(() => page.evaluate(() => window.__view?.focus.zoom)).toBe(0);
       await expect(page.locator(`[data-sky-nav] [data-nav="${href}"]`)).toBeFocused();
       // Closing went back through history rather than adding to it.
       expect(await page.evaluate(() => history.length)).toBe(length);
@@ -220,7 +223,7 @@ test.describe('sky layer @sky', () => {
     if (isMobile) await close.tap();
     else await close.click();
     await expect(page).toHaveURL(/\/sky(\?|$)/);
-    await expect.poll(() => page.evaluate(() => window.__view?.focus.zoom), { timeout: 20_000 }).toBe(0);
+    await expect.poll(() => page.evaluate(() => window.__view?.focus.zoom)).toBe(0);
     await expect(page.locator(`[data-sky-nav] [data-nav="${href}"]`)).toBeFocused();
     await expect(tip(page)).toBeHidden();
     await openStar(s, isMobile);
@@ -248,7 +251,7 @@ test.describe('sky layer @sky', () => {
     await open(page, '/');
     const length = await page.evaluate(() => history.length);
     await page.keyboard.press('ArrowUp');
-    await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'sky', { timeout: 20_000 });
+    await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'sky');
     await expect(page).toHaveURL(/\/sky\?/);
     await openStar(star(page), isMobile);
     await expect(page.locator('[data-panel]')).toBeVisible();
@@ -266,7 +269,7 @@ test.describe('sky layer @sky', () => {
       await page.mouse.wheel(0, -120);
     }
     await expect(page.locator('[data-panel]')).toHaveCount(0);
-    await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'ground', { timeout: 20_000 });
+    await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'ground');
     await expect(page).toHaveURL(/\/(\?|$)/);
     expect(new URL(page.url()).pathname).toBe('/');
     expect(await page.evaluate(() => history.length)).toBe(length + 1);
@@ -285,7 +288,7 @@ test.describe('sky layer @sky', () => {
     expect(await page.evaluate(() => window.__view?.focus.zoom)).toBe(1);
     await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/\/sky(\?|$)/);
-    await expect.poll(() => page.evaluate(() => window.__view?.focus.zoom), { timeout: 20_000 }).toBe(0);
+    await expect.poll(() => page.evaluate(() => window.__view?.focus.zoom)).toBe(0);
   });
 
   test('SN-3, SN-5: Enter on a star in the list opens it', async ({ page, isMobile }) => {
@@ -303,7 +306,7 @@ test.describe('sky layer @sky', () => {
     await open(page);
     await recordZoom(page);
     await openStar(star(page), isMobile);
-    await expect.poll(() => page.evaluate(() => window.__zoomLog?.end ?? 0), { timeout: 20_000 }).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => window.__zoomLog?.end ?? 0)).toBeGreaterThan(0);
     const { values, curtain } = await page.evaluate(() => window.__zoomLog!);
     expect(values.every((z) => z === 0 || z === 1)).toBe(true);
     expect(curtain).toBeGreaterThan(0.5);
@@ -321,9 +324,10 @@ test.describe('sky layer @sky', () => {
       await page.setViewportSize({ width, height });
       await frames(page);
       await frames(page);
+      // The corner menu (SW-1) shares the top with the key: neither may cover the sky's content.
       const hits = await page.evaluate(() => {
-        const key = document.querySelector('[data-key]')!.getBoundingClientRect();
-        const over = (r: DOMRect) => r.right > key.left && r.left < key.right && r.bottom > key.top && r.top < key.bottom;
+        const boxes = ['[data-key]', '[data-menu]'].map((s) => document.querySelector(s)!.getBoundingClientRect());
+        const over = (r: DOMRect) => boxes.some((b) => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom);
         return [...document.querySelectorAll<HTMLElement>('[data-sky] [data-star], [data-sky] .label[data-section]')]
           .filter((el) => over(el.getBoundingClientRect()))
           .map((el) => el.dataset.star ?? el.dataset.section);
@@ -337,10 +341,10 @@ test.describe('sky layer @sky', () => {
     const nav = page.locator('[data-sky-nav]');
     await expect(nav).toHaveAttribute('inert', '');
     await page.keyboard.press('ArrowUp');
-    await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'sky', { timeout: 20_000 });
+    await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'sky');
     await expect(nav).not.toHaveAttribute('inert', '');
     await page.keyboard.press('ArrowDown');
-    await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'ground', { timeout: 20_000 });
+    await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'ground');
     await expect(nav).toHaveAttribute('inert', '');
   });
 });

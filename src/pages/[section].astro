@@ -27,6 +27,6 @@ if (!entry) throw new Error('src/content/site.yaml is missing');
 const site = entry.data;
 ---
 
-<SkyStage site={site} title={`${section.label} · ${site.name}`} description={section.description} start="item">
+<SkyStage site={site} title={`${section.label} · ${site.name}`} description={section.description} start="item" og={section.id}>
   <Panel site={site} section={section} />
 </SkyStage>

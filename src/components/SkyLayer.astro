@@ -7,8 +7,9 @@
  *
  * Positions are percentages of the screen, which is the sky region at rest; that is all a visit
  * without JavaScript needs. Once the scene runs, src/sky/interact.ts places every star, line end
- * and name in pixels from the region's projected corners each frame (view.onSky), so the layer
- * follows the camera with no CSS transform: text stays crisp and lines stay hairlines. It also
+ * and name in pixels from the region's projected corners each frame (view.onSky), each moved by
+ * its own translate (names to whole pixels), never by a transform on the layer: text stays crisp
+ * and lines stay hairlines. It also
  * shows the labels: a star's title and summary, a name's description.
  *
  * The layer is aria-hidden: its accessible twin is the keyboard list (SkyNav.astro, SN-5).

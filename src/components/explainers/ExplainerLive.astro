@@ -1,0 +1,27 @@
+---
+/**
+ * PG-2: an interactive explainer in a page's body, as MDX places it: `<Explainer name="…"
+ * caption="…" />` (given to the MDX as `Explainer` by the item route). The React component renders
+ * on the server and hydrates only when scrolled into view (client:visible), so no explainer code
+ * loads until it is needed. Without JavaScript the server render stays, with a short note.
+ */
+import { getEntry } from 'astro:content';
+import Placeholder from '../../explainers/Placeholder';
+import { checkExplainer } from '../../explainers/names';
+import ExplainerFrame from './ExplainerFrame.astro';
+
+interface Props {
+  name: string;
+  caption: string;
+}
+
+const { name, caption } = Astro.props;
+const which = checkExplainer(name);
+const site = (await getEntry('site', 'site'))?.data;
+if (!site) throw new Error('src/content/site.yaml is missing');
+---
+
+<ExplainerFrame name={which} caption={caption} label={site.panel.explainer.label}>
+  {which === 'placeholder' && <Placeholder client:visible />}
+  <noscript><p class="fallback">{site.panel.explainer.fallback}</p></noscript>
+</ExplainerFrame>

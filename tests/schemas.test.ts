@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activitySchema, hobbySchema, learningSchema, pathSchema, researchSchema, siteSchema } from '../src/content/schemas';
+import { activitySchema, hobbySchema, learningSchema, pathSchema, projectSchema, researchSchema, siteSchema } from '../src/content/schemas';
 
 const research = {
   title: 'Formality bias in AI detectors',
@@ -13,8 +13,35 @@ const research = {
   metrics: [{ label: '[Placeholder]', value: '[Placeholder]' }],
   tags: ['NLP'],
   links: { report: '', code: '' },
-  explainer: 'FormalityAxes',
 };
+
+describe('project schema: the demo (PG-1)', () => {
+  const project = {
+    title: 'AI vs Goldfish',
+    summary: 's',
+    constellation: 'projects',
+    magnitude: 5,
+    skyPosition: [0.7, 0.7],
+    date: '2025-01',
+  };
+  const withDemo = (demo: unknown) => projectSchema.safeParse({ ...project, demo });
+
+  it('is optional, and takes a video with a poster, a live URL, or both', () => {
+    expect(projectSchema.safeParse(project).success).toBe(true);
+    expect(withDemo({ video: '/demos/app.mp4', poster: '/demos/app.avif' }).success).toBe(true);
+    expect(withDemo({ url: 'https://example.com' }).success).toBe(true);
+    expect(withDemo({ video: '/demos/app.webm', url: 'https://example.com' }).success).toBe(true);
+  });
+
+  it.each([
+    ['nothing to show', {}],
+    ['a video outside public/demos', { video: '/app.mp4' }],
+    ['a poster without a video', { url: 'https://example.com', poster: '/demos/app.avif' }],
+    ['an http URL', { url: 'http://example.com' }],
+  ])('rejects %s', (_name, demo) => {
+    expect(withDemo(demo).success).toBe(false);
+  });
+});
 
 describe('research schema', () => {
   it('accepts the example front matter', () => {
@@ -90,7 +117,9 @@ describe('site schema', () => {
     url: 'https://example.com',
     marker: { lookUp: 'a', lookDown: 'f', downloadCv: 'b', getInTouch: 'c', scrollPrompt: 'd', swipePrompt: 'e' },
     links: { email: 'a@b.co', linkedin: '', github: '' },
-    plainViewLabel: 'p',
+    contact: { email: 'e', linkedin: 'l', github: 'g' },
+    menu: { label: 'Menu', navLabel: 'Site', about: 'About', plainView: 'Plain view' },
+    plain: { title: 't', description: 'd', skip: 's', contents: 'c', nightView: 'n' },
     scene: { alt: 'A night sky over a mountain', unsupported: 'Your browser cannot show the scene' },
     skyPage: { title: 't', description: 'd' },
     sky: {
@@ -104,6 +133,8 @@ describe('site schema', () => {
       close: 'Close',
       present: 'Present',
       links: { report: 'r', code: 'c', slides: 's', live: 'l' },
+      demo: { video: 'v', live: 'l' },
+      explainer: { label: 'l', fallback: 'f' },
     },
   };
 
@@ -122,6 +153,24 @@ describe('site schema', () => {
     expect(siteSchema.safeParse({ ...site, panel: { ...site.panel, close: '' } }).success).toBe(false);
     const { slides: _slides, ...links } = site.panel.links;
     expect(siteSchema.safeParse({ ...site, panel: { ...site.panel, links } }).success).toBe(false);
+  });
+
+  it('requires the menu copy, with the plain view link (SW-1, PG-4)', () => {
+    expect(siteSchema.safeParse({ ...site, menu: { ...site.menu, plainView: '' } }).success).toBe(false);
+    const { about: _about, ...menu } = site.menu;
+    expect(siteSchema.safeParse({ ...site, menu }).success).toBe(false);
+  });
+
+  it('requires the plain view copy and the contact labels (PG-4, PG-6)', () => {
+    const { plain: _plain, ...withoutPlain } = site;
+    expect(siteSchema.safeParse(withoutPlain).success).toBe(false);
+    expect(siteSchema.safeParse({ ...site, plain: { ...site.plain, nightView: '' } }).success).toBe(false);
+    expect(siteSchema.safeParse({ ...site, contact: { ...site.contact, github: '' } }).success).toBe(false);
+  });
+
+  it('requires the demo and explainer copy (PG-1, PG-2)', () => {
+    expect(siteSchema.safeParse({ ...site, panel: { ...site.panel, demo: { video: 'v', live: '' } } }).success).toBe(false);
+    expect(siteSchema.safeParse({ ...site, panel: { ...site.panel, explainer: { label: 'l' } } }).success).toBe(false);
   });
 
   it('requires the /sky page title and description', () => {

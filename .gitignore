@@ -22,3 +22,4 @@ docs/reference/
 # Generated signpost sources (Higgsfield): kept locally until their licence is confirmed;
 # only the cut-out public/scene/signpost.webp is committed.
 docs/signpost/
+.lighthouseci/

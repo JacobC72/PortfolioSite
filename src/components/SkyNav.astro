@@ -14,13 +14,16 @@ interface Props {
   site: Site;
   /** Inert until the view is in the sky (the HTML's guess; the stage script keeps it right). */
   inert: boolean;
+  /** On /sky, which has no panel: its name is the page's h1 (hidden, like the list). */
+  heading?: boolean;
 }
 
-const { site, inert } = Astro.props;
+const { site, inert, heading = false } = Astro.props;
 const { stars, labels } = await loadSky();
 ---
 
 <nav class="sky-nav" aria-label={site.sky.navLabel} data-sky-nav inert={inert}>
+  {heading && <h1>{site.sky.navLabel}</h1>}
   <ul>
     {
       labels.map((l) => (

@@ -131,6 +131,53 @@ test.describe('landing @landing', () => {
     expect(Math.abs(m42), why).toBeLessThan(1);
   });
 
+  test('LS-6: at odd window sizes the card is under its text before the scene is live, and stays put', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Sizes are set here; once is enough');
+    // The poster has no card: the card's cut-out is in the text's layer until the scene is live,
+    // and the scene draws its own card at that layer's rectangle.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const rect = (selector: string) =>
+      page.locator(selector).evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      });
+    for (const size of [
+      { width: 1000, height: 720 }, // narrower than the landscape poster (2.2)
+      { width: 1700, height: 640 }, // wider than most laptops
+      { width: 560, height: 900 }, // portrait, wider than the portrait poster (0.75)
+    ]) {
+      await page.setViewportSize(size);
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((r) => (release = r));
+      await page.route('**/scene/terrain.bin', async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto(`/?${QUERY}&quality=low`);
+      await expect(place(page)).toHaveAttribute('data-scene', 'poster');
+      const img = page.locator('[data-sign-cutout] img');
+      await expect(img).toBeVisible();
+      expect(await img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+      const cut = await rect('[data-sign-cutout] img');
+      // The name sits on the top board, inside the cut-out.
+      const name = await rect('[data-sign] .name');
+      expect(name.left).toBeGreaterThan(cut.left);
+      expect(name.right).toBeLessThan(cut.right);
+      expect(name.top).toBeGreaterThan(cut.top);
+
+      release();
+      await expect(place(page)).toHaveAttribute('data-scene', 'live', { timeout: 90_000 });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      // The text layer now follows the scene's card: it has not moved off the cut-out's place.
+      const live = await rect('[data-sign]');
+      const why = JSON.stringify({ size, cut, live });
+      for (const k of ['left', 'top', 'right', 'bottom'] as const) expect(Math.abs(live[k] - cut[k]), why).toBeLessThan(2);
+      // Once the crossfade is over, the scene's own card is the only one.
+      await expect(page.locator('[data-sign-cutout]')).toHaveCount(0, { timeout: 5_000 });
+      await page.unrouteAll();
+    }
+  });
+
   for (const how of ['wheel', 'swipe', 'button', 'key'] as const) {
     test(`LU-1: ${how} tilts the view to the sky, and the way back returns it (LU-2)`, async ({ page, isMobile }) => {
       test.skip(how === 'swipe' && !isMobile, 'Swipes are a touch gesture');

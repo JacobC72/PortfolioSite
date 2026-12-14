@@ -1,0 +1,23 @@
+---
+/**
+ * PG-2, PG-4: an explainer in the plain view, which loads no JavaScript: the frame and caption,
+ * with a note that it is interactive on the page itself.
+ */
+import { getEntry } from 'astro:content';
+import { checkExplainer } from '../../explainers/names';
+import ExplainerFrame from './ExplainerFrame.astro';
+
+interface Props {
+  name: string;
+  caption: string;
+}
+
+const { name, caption } = Astro.props;
+const which = checkExplainer(name);
+const site = (await getEntry('site', 'site'))?.data;
+if (!site) throw new Error('src/content/site.yaml is missing');
+---
+
+<ExplainerFrame name={which} caption={caption} label={site.panel.explainer.label}>
+  <p class="fallback">{site.panel.explainer.fallback}</p>
+</ExplainerFrame>

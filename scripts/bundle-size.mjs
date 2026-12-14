@@ -22,20 +22,34 @@ if (totalKb > BUDGET_KB) {
 }
 
 // First load (initial HTML, CSS and poster image under 250 KB): a page's HTML and the
-// stylesheets it links, gzipped, plus the larger poster (a browser fetches one, AVIF first).
-// Checked for the landing (ground posters) and an item page (sky posters, and a panel's HTML).
+// stylesheets it links, gzipped, plus the larger poster (a browser fetches one, AVIF first) and,
+// on the landing, the larger signpost cut-out.
+// Checked for the landing (ground posters), an item page (sky posters, and a panel's HTML) and
+// the plain view (no poster, and no scene script at all: PG-4).
 const FIRST_LOAD_KB = 250;
 const gz = (f) => gzipSync(readFileSync(f), { level: 9 }).length;
 const firstLoad = (label, page, prefix) => {
   const html = readFileSync(page, 'utf8');
   const css = [...html.matchAll(/href="(\/_astro\/[^"]+\.css)"/g)].map((m) => `dist${m[1]}`);
-  const poster = Math.max(...['landscape', 'portrait'].map((n) => readFileSync(`dist/poster/${prefix}${n}.avif`).length));
+  const larger = (files) => Math.max(...files.map((f) => readFileSync(f).length));
+  // On the ground, the signpost's cut-out comes with the poster (it is not in the ground posters).
+  const poster =
+    prefix === null
+      ? 0
+      : larger(['landscape', 'portrait'].map((n) => `dist/poster/${prefix}${n}.avif`)) +
+        (prefix === '' ? larger(['landscape', 'portrait'].map((n) => `dist/poster/sign-${n}.webp`)) : 0);
   const kb = (gz(page) + css.reduce((s, f) => s + gz(f), 0) + poster) / 1024;
-  console.log(`First load, ${label}: ${kb.toFixed(0)} KB (HTML, ${css.length} CSS, poster; budget ${FIRST_LOAD_KB} KB)`);
+  console.log(`First load, ${label}: ${kb.toFixed(0)} KB (HTML, ${css.length} CSS${prefix === null ? '' : ', poster'}; budget ${FIRST_LOAD_KB} KB)`);
   if (kb > FIRST_LOAD_KB) {
     console.error(`Over the first-load budget (${label}).`);
     process.exitCode = 1;
   }
+  return html;
 };
 firstLoad('landing', 'dist/index.html', '');
-firstLoad('item page', 'dist/research/formality-bias/index.html', 'sky-');
+firstLoad('item page', 'dist/research/formality-bias.html', 'sky-');
+const plain = firstLoad('plain view', 'dist/plain.html', null);
+if (/<script[^>]*\ssrc=|type="module"|<canvas|astro-island/.test(plain)) {
+  console.error('The plain view loads a script or the scene (PG-4: no WebGL, no client JavaScript).');
+  process.exitCode = 1;
+}

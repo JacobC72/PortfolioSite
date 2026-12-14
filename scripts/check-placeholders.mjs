@@ -4,7 +4,8 @@
 import { scan } from './placeholders.mjs';
 
 // src/content/schemas.ts defines the token itself, so it is not scanned.
-const hits = scan(['src/content', 'src/pages', 'src/components', 'src/layouts']).filter(
+// src/explainers holds the stand-in explainer, which is itself a placeholder until phase 7.
+const hits = scan(['src/content', 'src/pages', 'src/components', 'src/layouts', 'src/explainers']).filter(
   (h) => !h.file.replaceAll('\\', '/').endsWith('src/content/schemas.ts'),
 );
 

@@ -42,6 +42,11 @@ function initStage(root: HTMLElement): void {
   const nav = root.querySelector<HTMLElement>('[data-sky-nav]');
   const sky = initSky(root, (href) => dispatch({ type: 'open', href }));
   const uvOf = (href: string) => sky?.uvOf(href) ?? null;
+  // Pages that open as a panel over the sky: every star and section, plus pages with no star
+  // (About), listed on the stage.
+  const starless = new Set((root.dataset.panels ?? '').split(' ').filter(Boolean));
+  const isPage = (href: string) => uvOf(href) !== null || starless.has(href);
+  const menu = initMenu(root);
 
   // A direct visit to an item or section starts flown in to its star, with its panel open.
   const firstPanel = root.querySelector<HTMLElement>('[data-panel]');
@@ -180,7 +185,9 @@ function initStage(root: HTMLElement): void {
   function showPanel(href: string): void {
     sky?.hideLabel();
     const uv = uvOf(href);
+    // A page with no star (About) opens over the whole sky.
     if (uv) glide.to({ u: uv[0], v: uv[1], zoom: 1 });
+    else glide.home();
     kick();
     const token = ++showing;
     void loadPanel(href).then((got) => {
@@ -194,6 +201,7 @@ function initStage(root: HTMLElement): void {
       const panel = document.importNode(got.panel, true);
       root.querySelector('[data-panel]')?.remove();
       root.append(panel);
+      wakeScripts(panel);
       document.title = got.title;
       panel.focus({ preventScroll: true });
     });
@@ -219,26 +227,35 @@ function initStage(root: HTMLElement): void {
   upButton?.addEventListener('click', () => request('up'));
   downButton?.addEventListener('click', () => request('down'));
 
-  // Links to stars and sections (the hidden list, a section's list, the panel's close) open in
-  // place. Modified clicks and other links behave as links.
+  // Links to stars, sections and starless pages (the hidden list, a section's list, the corner
+  // menu, the panel's close) open in place. From the ground they look up on the way, once the
+  // scene is live (before that, or without a renderer, they load as plain pages). Modified clicks
+  // and other links (the CV, the plain view) behave as links.
   root.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null;
     if (!a || a.origin !== location.origin) return;
+    menu?.close();
     if (a.matches('[data-panel-close]')) {
       e.preventDefault();
       dispatch({ type: 'close' });
       return;
     }
     const href = cleanPath(a.pathname);
-    if (!uvOf(href) || state.place !== 'sky') return;
+    if (!isPage(href) || a.hasAttribute('download')) return;
+    if (state.place === 'ground' && root.dataset.scene !== 'live') return;
     e.preventDefault();
     dispatch({ type: 'open', href });
   });
 
-  // SN-4: Esc closes the panel.
+  // SN-4: Esc closes the panel (an open menu first).
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !state.open) return;
+    if (e.key !== 'Escape') return;
+    if (menu?.close(true)) {
+      e.preventDefault();
+      return;
+    }
+    if (!state.open) return;
     e.preventDefault();
     dispatch({ type: 'close' });
   });
@@ -247,7 +264,7 @@ function initStage(root: HTMLElement): void {
   window.addEventListener('popstate', (e) => {
     const path = cleanPath(location.pathname);
     const pushed = (e.state as { sky?: boolean } | null)?.sky === true;
-    dispatch({ type: 'pop', path, target: uvOf(path) ? path : null, pushed });
+    dispatch({ type: 'pop', path, target: isPage(path) ? path : null, pushed });
   });
 
   window.addEventListener(
@@ -263,6 +280,39 @@ function initStage(root: HTMLElement): void {
   );
 }
 
+/**
+ * PG-2: a panel fetched from another page may hold an explainer island, with the inline script
+ * that defines its hydration (Astro's client:visible). Scripts parsed by DOMParser never run, so the
+ * island would wait forever: run each inline script again as a fresh element.
+ */
+function wakeScripts(panel: HTMLElement): void {
+  for (const old of panel.querySelectorAll('script:not([src])')) {
+    const fresh = document.createElement('script');
+    for (const { name, value } of old.attributes) fresh.setAttribute(name, value);
+    fresh.textContent = old.textContent;
+    old.replaceWith(fresh);
+  }
+}
+
+/**
+ * SW-1: the corner menu is a <details>, so it opens without JavaScript. With it, a click outside
+ * closes it, as does Esc (focus goes back to its button) and following a link inside.
+ */
+function initMenu(root: HTMLElement): { close: (refocus?: boolean) => boolean } | null {
+  const details = root.querySelector<HTMLDetailsElement>('[data-menu] details');
+  if (!details) return null;
+  const close = (refocus = false) => {
+    if (!details.open) return false;
+    details.open = false;
+    if (refocus) details.querySelector('summary')?.focus({ preventScroll: true });
+    return true;
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target instanceof Node && !details.contains(e.target)) close();
+  });
+  return { close };
+}
+
 /** LS-1: the poster shows at first paint; the live canvas fades in over it once ready. */
 function initPoster(root: HTMLElement): void {
   const poster = root.querySelector<HTMLElement>('[data-poster]');
@@ -270,8 +320,12 @@ function initPoster(root: HTMLElement): void {
   const goLive = () => {
     if (root.dataset.scene === 'live') return;
     root.dataset.scene = 'live';
-    // The poster stays underneath until the fade ends, then leaves the compositor.
-    const done = () => poster?.remove();
+    // The poster stays underneath until the fade ends, then leaves the compositor, and with it the
+    // signpost's cut-out: the scene's own card is under it, in the same place (the text layer).
+    const done = () => {
+      poster?.remove();
+      root.querySelector('[data-sign-cutout]')?.remove();
+    };
     if (live && getComputedStyle(live).transitionDuration !== '0s') live.addEventListener('transitionend', done, { once: true });
     else done();
   };

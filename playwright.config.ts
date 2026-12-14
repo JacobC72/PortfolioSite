@@ -1,6 +1,6 @@
 /**
  * Playwright: the scene and its pages at laptop and phone sizes, against the production build
- * (`astro preview`). CI runs @determinism, @landing and @sky once per phase; the @visual
+ * (`astro preview`). CI runs @determinism, @landing, @sky and @pages once per phase; the @visual
  * baselines are platform-specific, so they are made and checked locally (`npm run test:e2e`).
  */
 import { defineConfig } from '@playwright/test';

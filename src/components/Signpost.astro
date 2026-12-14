@@ -15,9 +15,15 @@ import { BOARDS, SIGNPOST_IMAGE, type Board, type SignPlacement } from '../scene
 
 interface Props {
   site: Site;
+  /**
+   * The landing, where the view starts on the ground: the name is the page's h1 (elsewhere the
+   * panel's title is), and the card's cut-out shows over the poster until the scene is live.
+   */
+  main?: boolean;
 }
 
-const { site } = Astro.props;
+const { site, main = true } = Astro.props;
+const Name = main ? 'h1' : 'p';
 const { width: W, height: H } = SIGNPOST_IMAGE;
 
 /** Absolute position of a board's text area, as percentages of the image. */
@@ -30,8 +36,19 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
 ---
 
 <div class="sign" style={style} data-sign>
+  {
+    /* The card as the scene draws it, over the card-free poster until the scene is live: in this
+       layer, so it always sits under its text (npm run data:poster; the stage removes it). Only
+       where the view starts on the ground: elsewhere the sign is out of view until then. */
+    main && (
+      <picture class="cutout" data-sign-cutout aria-hidden="true">
+        <source media="(orientation: portrait)" srcset="/poster/sign-portrait.webp" />
+        <img src="/poster/sign-landscape.webp" alt="" decoding="async" fetchpriority="high" />
+      </picture>
+    )
+  }
   <header class="board name" style={box(BOARDS.name)}>
-    <h1>{site.name}</h1>
+    <Name class="title">{site.name}</Name>
     <p>{site.oneLiner}</p>
   </header>
   <nav aria-label={site.name}>
@@ -61,6 +78,15 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
     container-type: size;
     transform-origin: 0 0;
     pointer-events: none;
+  }
+
+  .cutout,
+  .cutout img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
   }
 
   @media (orientation: portrait) {
@@ -102,7 +128,7 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
     cursor: auto;
   }
 
-  .name h1 {
+  .name .title {
     margin: 0;
     font-weight: 400;
     font-size: calc(50 / 1200 * 100cqh);
@@ -110,7 +136,7 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
     letter-spacing: 0.01em;
   }
 
-  .name p {
+  .name p:not(.title) {
     margin: 0;
     font-family: var(--font-body);
     font-size: calc(22 / 1200 * 100cqh);

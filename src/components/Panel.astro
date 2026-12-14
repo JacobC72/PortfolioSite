@@ -1,216 +1,49 @@
 ---
 /**
- * SN-3: the dark glass panel an item opens in. A simple, generic template for every kind of item
- * (phase 4 builds the research and build templates, PG-1, inside it): title, context and date,
- * summary, headline figures, highlights, the body, tags and links. Real HTML, so the item's page
- * reads with JavaScript off (PG-3). Laptop: a panel on the right, over the sky; phone: a sheet
- * over the lower two thirds, leaving a strip of sky above it where the opened star lands (SN-3).
- * It scrolls natively ([data-scrollable], LU-4), and takes focus when it opens (tabindex -1).
+ * SN-3: the dark glass panel a page opens in, over the sky: an item, a section (a constellation's
+ * page, e.g. /hobbies) or About. Real HTML, so the page reads with JavaScript off (PG-3). Laptop: a
+ * panel on the right, over the sky, below the corner menu; phone: a sheet over the lower two
+ * thirds, leaving a strip of sky above it where the opened star lands (SN-3). It scrolls natively
+ * ([data-scrollable], LU-4), and takes focus when it opens (tabindex -1).
  *
- * The same panel shows a section (a constellation's page, e.g. /hobbies): its name, description
- * and a list of its items, each linking to its own page. Phase 4 gives sections their own
- * templates; the Hobbies page gets stats and past activities in phase 6.
- *
- * The body (an entry's MDX) comes in through the slot. Every label comes from site.yaml (panel).
+ * The content (meta, title, figures, links…) is ItemBody's, from panel-view.ts; an entry's MDX
+ * body comes in through the slot. Every label comes from site.yaml (panel).
  */
 import type { Site } from '../content/schemas';
-import { PLACEHOLDER } from '../content/schemas';
-import { itemText, type Item, type Section } from '../sky/content';
+import { type Item, type Section } from '../sky/content';
 import { itemHref, sectionHref } from '../sky/layout';
+import ItemBody from './ItemBody.astro';
+import { aboutView, itemView, sectionView } from './panel-view';
 
-type Props = { site: Site; item: Item; section?: never } | { site: Site; section: Section; item?: never };
+type Props =
+  | { site: Site; item: Item; section?: never; about?: never }
+  | { site: Site; section: Section; item?: never; about?: never }
+  | { site: Site; about: { title: string; summary: string }; item?: never; section?: never };
 
-const { site, item, section } = Astro.props;
-const copy = site.panel;
+const { site, item, section, about } = Astro.props;
 
-const month = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-const formatMonth = (ym: string) => month.format(new Date(`${ym}-01T00:00:00Z`));
-
-interface View {
-  title: string;
-  context?: string | undefined;
-  when?: string | undefined;
-  summary?: string | undefined;
-  metrics: { label: string; value: string }[];
-  highlights: string[];
-  tags: string[];
-  links: { label: string; href: string }[];
-  /** A section's items. */
-  entries: { title: string; summary: string; href: string }[];
-}
-
-/** Links not yet available are '' or a placeholder; they are left out. */
-const links = (pairs: [string, string][]) =>
-  pairs.filter(([, href]) => href !== '' && href !== PLACEHOLDER).map(([label, href]) => ({ label, href }));
-
-function view(i: Item): View {
-  switch (i.collection) {
-    case 'path': {
-      const d = i.entry.data;
-      const end = d.end === undefined ? undefined : d.end === 'present' ? copy.present : formatMonth(d.end);
-      return {
-        title: d.organisation,
-        context: d.role,
-        when: end === undefined ? formatMonth(d.start) : `${formatMonth(d.start)} – ${end}`,
-        metrics: [],
-        highlights: d.highlights,
-        tags: [],
-        links: [],
-        entries: [],
-      };
-    }
-    case 'research': {
-      const d = i.entry.data;
-      return {
-        ...base(d),
-        context: d.context,
-        metrics: d.metrics,
-        links: links([
-          [copy.links.report, d.links.report],
-          [copy.links.code, d.links.code],
-          [copy.links.slides, d.links.slides],
-        ]),
-      };
-    }
-    case 'projects': {
-      const d = i.entry.data;
-      return {
-        ...base(d),
-        context: d.context,
-        metrics: d.metrics,
-        links: links([
-          [copy.links.code, d.links.code],
-          [copy.links.live, d.links.live],
-        ]),
-      };
-    }
-    case 'learning': {
-      const d = i.entry.data;
-      return { ...base(d), context: d.context, highlights: d.highlights };
-    }
-    case 'hobbies':
-    case 'writing':
-      return base(i.entry.data);
-  }
-}
-
-function base(d: { title: string; summary: string; date?: string; tags: string[] }): View {
-  return {
-    title: d.title,
-    when: d.date === undefined ? undefined : formatMonth(d.date),
-    summary: d.summary,
-    metrics: [],
-    highlights: [],
-    tags: d.tags,
-    links: [],
-    entries: [],
-  };
-}
-
-function sectionView(s: Section): View {
-  return {
-    title: s.label,
-    summary: s.description,
-    metrics: [],
-    highlights: [],
-    tags: [],
-    links: [],
-    entries: s.items.map((i) => ({ ...itemText(i), href: itemHref(i.collection, i.entry.id) })),
-  };
-}
-
-const v = section ? sectionView(section) : view(item);
-const href = section ? sectionHref(section.id) : itemHref(item.collection, item.entry.id);
-const titleId = section ? `panel-title-${section.id}` : `panel-title-${item.collection}-${item.entry.id}`;
+const [v, href, key] = section
+  ? [sectionView(site, section), sectionHref(section.id), section.id]
+  : item
+    ? [itemView(site, item), itemHref(item.collection, item.entry.id), `${item.collection}-${item.entry.id}`]
+    : [aboutView(site, about), '/about', 'about'];
+const titleId = `panel-title-${key}`;
 ---
 
 <article class="panel" aria-labelledby={titleId} data-panel={href} data-scrollable tabindex="-1">
   <a class="close" href="/sky" data-panel-close>
     <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5 L10.5 10.5 M10.5 1.5 L1.5 10.5"></path></svg>
-    {copy.close}
+    {site.panel.close}
   </a>
-
-  <header>
-    {
-      (v.context || v.when) && (
-        <p class="meta">
-          {v.context && <span>{v.context}</span>}
-          {v.when && <span>{v.when}</span>}
-        </p>
-      )
-    }
-    <h1 id={titleId}>{v.title}</h1>
-    {v.summary && <p class="summary">{v.summary}</p>}
-  </header>
-
-  {
-    v.metrics.length > 0 && (
-      <dl class="metrics">
-        {v.metrics.map((m) => (
-          <div>
-            <dt>{m.label}</dt>
-            <dd>{m.value}</dd>
-          </div>
-        ))}
-      </dl>
-    )
-  }
-
-  {
-    v.highlights.length > 0 && (
-      <ul class="highlights">
-        {v.highlights.map((h) => (
-          <li>{h}</li>
-        ))}
-      </ul>
-    )
-  }
-
-  {
-    v.entries.length > 0 && (
-      <ul class="entries">
-        {v.entries.map((e) => (
-          <li>
-            <a href={e.href}>
-              <span class="entry-title">{e.title}</span>
-              <span class="entry-summary">{e.summary}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    )
-  }
-
-  <div class="body"><slot /></div>
-
-  {
-    v.tags.length > 0 && (
-      <ul class="tags">
-        {v.tags.map((t) => (
-          <li>{t}</li>
-        ))}
-      </ul>
-    )
-  }
-
-  {
-    v.links.length > 0 && (
-      <ul class="links">
-        {v.links.map((l) => (
-          <li>
-            <a href={l.href}>{l.label}</a>
-          </li>
-        ))}
-      </ul>
-    )
-  }
+  <ItemBody view={v} titleId={titleId}><slot /></ItemBody>
 </article>
 
 <style>
-  /* Laptop: dark glass on the right; the sky stays dimly visible to its left and through it. */
+  /* Laptop: dark glass on the right, below the corner menu; the sky stays dimly visible to its
+   * left and through it. */
   .panel {
     position: absolute;
-    top: 1.5rem;
+    top: 4.25rem;
     right: 1.5rem;
     bottom: 1.5rem;
     width: min(32rem, 42vw);
@@ -231,6 +64,10 @@ const titleId = section ? `panel-title-${section.id}` : `panel-title-${item.coll
   /* Focus lands on the panel itself when it opens; the ring belongs to the links inside. */
   .panel:focus {
     outline: none;
+  }
+
+  .panel :global(header) {
+    padding-top: 2.5rem;
   }
 
   /* Phone: a sheet over the lower two thirds; the opened star shows in the sky above it. */
@@ -313,147 +150,5 @@ const titleId = section ? `panel-title-${section.id}` : `panel-title-${item.coll
     stroke: currentColor;
     stroke-width: 1.6;
     stroke-linecap: round;
-  }
-
-  header {
-    padding-top: 2.5rem;
-  }
-
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin: 0 0 0.6rem;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--amber);
-  }
-
-  h1 {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem);
-    font-weight: 500;
-    line-height: 1.15;
-  }
-
-  .summary {
-    margin: 0.9rem 0 0;
-    font-size: 1.05rem;
-    color: var(--ink-quiet);
-  }
-
-  .metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-    gap: 1.25rem;
-    margin: 2rem 0 0;
-  }
-
-  .metrics div {
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: flex-end;
-    gap: 0.3rem;
-  }
-
-  .metrics dd {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 2rem;
-    line-height: 1;
-    color: var(--ink);
-  }
-
-  .metrics dt {
-    font-size: 0.82rem;
-    line-height: 1.4;
-    color: var(--ink-quiet);
-  }
-
-  .highlights {
-    margin: 1.75rem 0 0;
-    padding-left: 1.1rem;
-  }
-
-  .highlights li + li {
-    margin-top: 0.5rem;
-  }
-
-  /* A section's items: one row each, linking to the item's page. */
-  .entries {
-    margin: 2rem 0 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid rgb(232 236 246 / 0.1);
-  }
-
-  .entries a {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    padding: 0.9rem 0;
-    border-bottom: 1px solid rgb(232 236 246 / 0.1);
-    text-decoration: none;
-  }
-
-  .entry-title {
-    font-family: var(--font-display);
-    font-size: 1.15rem;
-    color: var(--ink);
-  }
-
-  .entries a:hover .entry-title,
-  .entries a:focus-visible .entry-title {
-    color: var(--amber);
-  }
-
-  .entry-summary {
-    font-size: 0.9rem;
-    color: var(--ink-quiet);
-  }
-
-  .body :global(h2) {
-    margin: 2rem 0 0.5rem;
-    font-family: var(--font-display);
-    font-size: 1.25rem;
-    font-weight: 500;
-  }
-
-  .body :global(p) {
-    margin: 0 0 1rem;
-    color: var(--ink-quiet);
-  }
-
-  .tags,
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 2rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .tags li {
-    padding: 0.2rem 0.65rem;
-    border: 1px solid rgb(232 236 246 / 0.16);
-    border-radius: 999px;
-    font-size: 0.8rem;
-    color: var(--ink-quiet);
-  }
-
-  .links a {
-    display: inline-block;
-    padding: 0.45rem 1rem;
-    border: 1px solid rgb(242 180 90 / 0.4);
-    border-radius: 999px;
-    text-decoration: none;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
   }
 </style>

@@ -10,6 +10,8 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
+    // Pages are name.html: serve them at /name, and redirect /name/ there (one canonical URL).
+    "html_handling": "drop-trailing-slash",
     // The Worker must see every request so it can redirect www, including asset paths.
     "run_worker_first": true
   },

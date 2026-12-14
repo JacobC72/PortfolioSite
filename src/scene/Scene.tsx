@@ -194,6 +194,7 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
     // The signpost card: fixed in the world in front of the resting camera, so it covers the
     // composition's rectangle at rest and moves with everything else when the view moves.
     const local = cardInCamera(c, c.fov, aspect);
+    card.visible = !getView().hideSign;
     card.position.set(local.x, local.y, local.z).applyQuaternion(camera.quaternion).add(camera.position);
     card.quaternion.copy(camera.quaternion);
     card.scale.set(local.width, local.height, 1);

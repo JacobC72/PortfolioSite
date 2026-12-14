@@ -1,0 +1,31 @@
+---
+/**
+ * About and contact (PG-6, PG-5): a short bio (src/content/about/about.mdx), email, LinkedIn and
+ * GitHub (once real) and the CV, as a panel over the sky at rest. It has no star; the corner menu
+ * and the plain view link to it, and in the stage it opens in place.
+ */
+import { getEntry, render } from 'astro:content';
+import Panel from '../components/Panel.astro';
+import SkyStage from '../components/SkyStage.astro';
+import { personLd } from '../layouts/person';
+
+const [siteEntry, about] = await Promise.all([getEntry('site', 'site'), getEntry('about', 'about')]);
+if (!siteEntry) throw new Error('src/content/site.yaml is missing');
+if (!about) throw new Error('src/content/about/about.mdx is missing');
+const site = siteEntry.data;
+const { Content } = await render(about);
+---
+
+<SkyStage
+  site={site}
+  title={`${about.data.title} · ${site.name}`}
+  description={about.data.summary}
+  start="item"
+  og="home"
+  type="profile"
+  jsonLd={await personLd(site)}
+>
+  <Panel site={site} about={about.data}>
+    <Content />
+  </Panel>
+</SkyStage>

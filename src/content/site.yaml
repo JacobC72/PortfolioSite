@@ -14,7 +14,21 @@ links:
   email: jacob.crossley@outlook.com
   linkedin: "[Placeholder]"
   github: "[Placeholder]"
-plainViewLabel: Plain view
+contact:
+  email: Email
+  linkedin: LinkedIn
+  github: GitHub
+menu:
+  label: Menu
+  navLabel: Site
+  about: About
+  plainView: Plain view
+plain:
+  title: Jacob Crossley · Plain view
+  description: "[Placeholder]"
+  skip: Skip to the work
+  contents: Contents
+  nightView: The night view
 scene:
   alt: "[Placeholder]"
   unsupported: "[Placeholder]"
@@ -34,3 +48,9 @@ panel:
     code: Code
     slides: Slides
     live: Live site
+  demo:
+    video: Demo video
+    live: Try the live demo
+  explainer:
+    label: Explainer
+    fallback: This explainer is interactive. Open this page with JavaScript on to try it.

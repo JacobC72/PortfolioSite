@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import {
+  aboutSchema,
   activitySchema,
   constellationIds,
   constellationSchema,
@@ -38,6 +39,7 @@ const starCollections = [
   ['learning', learningSchema],
   ['activities', activitySchema],
   ['writing', writingSchema],
+  ['about', aboutSchema],
 ] as const;
 
 const sky = parse(readFileSync(join(CONTENT, 'sky.yaml'), 'utf8')) as Record<string, unknown>;
@@ -89,5 +91,57 @@ describe('content files', () => {
       (f) => (frontMatter(f) as { magnitude: number }).magnitude === 1,
     );
     expect(brightest.map((f) => f.split(/[\\/]/).pop())).toEqual(['multimodal-rag.mdx']);
+  });
+});
+
+/**
+ * PG-1: research and build pages follow one section order. A file with no sections yet (a
+ * nebula's stub) is exempt; one with sections has the template's, in order (extra ones, such as
+ * the site's Credits, may follow). An explainer sits after "The problem" and before the approach.
+ */
+describe('page templates (PG-1, PG-2)', () => {
+  const templates = {
+    research: ['The problem', 'Approach and key findings', "What I'd do next"],
+    projects: ['The problem and who it is for', 'What I built', 'How it works', 'Results', "What I learned and what's next"],
+  } as const;
+
+  /** The `##` headings and explainers of an MDX body, in order (front matter skipped). */
+  function outline(file: string): string[] {
+    const body = readFileSync(file, 'utf8').replace(/^---[\s\S]*?\n---/, '');
+    return [...body.matchAll(/^(?:## (.+?)\s*$|<Explainer\b)/gm)].map((m) => m[1] ?? '<Explainer>');
+  }
+
+  /** True if `want` appears in `have` in order (other items may come between or after). */
+  const inOrder = (have: string[], want: readonly string[]) => {
+    let i = 0;
+    for (const h of have) if (h === want[i]) i++;
+    return i === want.length;
+  };
+
+  for (const [dir, want] of Object.entries(templates)) {
+    for (const file of files(dir, '.mdx')) {
+      const name = `${dir}/${file.split(/[\\/]/).pop()}`;
+      it(`${name} has its template's sections in order`, () => {
+        const have = outline(file).filter((h) => h !== '<Explainer>');
+        if (have.length === 0) return;
+        expect(inOrder(have, want), `${name}: ${have.join(' → ')}`).toBe(true);
+      });
+    }
+  }
+
+  for (const file of files('research', '.mdx')) {
+    const name = `research/${file.split(/[\\/]/).pop()}`;
+    it(`${name} places any explainer between the problem and the approach`, () => {
+      const have = outline(file);
+      const at = have.indexOf('<Explainer>');
+      if (at === -1) return;
+      expect(have.slice(0, at)).toContain('The problem');
+      expect(have.slice(at)).toContain('Approach and key findings');
+    });
+  }
+
+  it('the helper catches a section out of order', () => {
+    expect(inOrder(['What I built', 'The problem and who it is for'], ['The problem and who it is for', 'What I built'])).toBe(false);
+    expect(inOrder(['The problem', 'Approach and key findings', "What I'd do next", 'Extra'], templates.research)).toBe(true);
   });
 });

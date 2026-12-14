@@ -7,13 +7,19 @@
  *
  * `start` says where the view begins; `data-view` is set to match in the HTML, so the sky layer
  * shows before (and without) JavaScript. The panel, if any, comes in through the slot.
+ * `data-panels` lists the pages with no star that also open as a panel in place (About).
  */
 import type { Site } from '../content/schemas';
 import Base from '../layouts/Base.astro';
+import type { OgKey } from '../layouts/og';
 import Scene from '../scene/Scene';
+import SceneOnInteraction from '../scene/SceneOnInteraction';
+import CornerMenu from './CornerMenu.astro';
 import Signpost from './Signpost.astro';
-// Imported for its styles: a panel fetched on /, /sky or another item's page must be styled too.
+// Imported for their styles: a panel fetched on /, /sky or another item's page must be styled too,
+// explainers included.
 import Panel from './Panel.astro';
+import ExplainerFrame from './explainers/ExplainerFrame.astro';
 import SkyKey from './SkyKey.astro';
 import SkyLayer from './SkyLayer.astro';
 import SkyNav from './SkyNav.astro';
@@ -24,18 +30,23 @@ interface Props {
   description: string;
   /** Where the view starts: on the ground, in the sky, or in the sky at an item. */
   start: 'ground' | 'sky' | 'item';
+  /** The page's share image, Open Graph type and structured data (Base.astro). */
+  og?: OgKey;
+  type?: 'website' | 'article' | 'profile';
+  jsonLd?: Record<string, unknown>;
 }
 
-const { site, title, description, start } = Astro.props;
+const { site, title, description, start, og, type, jsonLd } = Astro.props;
 const view = start === 'ground' ? 'ground' : 'sky';
 // The still under the live canvas: the ground, or the sky already looked up to (so a direct visit
 // to /sky or an item never flashes the ground).
 const poster = view === 'ground' ? '/poster/' : '/poster/sky-';
-// Never rendered; the reference keeps Panel's styles in this page's bundle.
+// Never rendered; the references keep their styles in this page's bundle.
 void Panel;
+void ExplainerFrame;
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} og={og} type={type} jsonLd={jsonLd}>
   <!-- --lift starts at the right end, so the ground prompt never flashes on a sky route. -->
   <main
     class="landing"
@@ -43,6 +54,7 @@ void Panel;
     data-scene="poster"
     data-start={start}
     data-view={view}
+    data-panels="/about"
     data-title-ground={site.name}
     data-title-sky={site.skyPage.title}
     style={`--lift:${view === 'sky' ? 1 : 0}`}
@@ -55,14 +67,25 @@ void Panel;
         <img src={`${poster}landscape.webp`} alt="" fetchpriority="high" decoding="async" />
       </picture>
       <div class="live" data-live>
-        <Scene client:only="react" alt={site.scene.alt} />
+        {
+          /* Content pages (an item, a section, About) start the scene on the first input: they
+             open on the sky's still, which is the scene at rest, and are read first. */
+          start === 'item' ? (
+            <SceneOnInteraction client:interaction alt={site.scene.alt} />
+          ) : (
+            <Scene client:only="react" alt={site.scene.alt} />
+          )
+        }
       </div>
       <p class="unsupported">{site.scene.unsupported}</p>
     </div>
 
+    <!-- SW-1: first in tab order, and always visible: the plain view and the menu. -->
+    <CornerMenu site={site} />
+
     <SkyLayer />
     <SkyKey site={site} />
-    <Signpost site={site} />
+    <Signpost site={site} main={start === 'ground'} />
 
     <p class="prompt" aria-hidden="true">
       <span class="prompt-scroll">{site.marker.scrollPrompt}</span>
@@ -76,7 +99,7 @@ void Panel;
     </button>
 
     <!-- SN-5: every star and section by keyboard, right after the way back. -->
-    <SkyNav site={site} inert={view !== 'sky'} />
+    <SkyNav site={site} inert={view !== 'sky'} heading={start === 'sky'} />
 
     <!-- LU-5: with reduced motion the view fades through black instead of tilting. -->
     <div class="curtain" aria-hidden="true"></div>

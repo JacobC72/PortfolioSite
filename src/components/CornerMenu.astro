@@ -1,0 +1,170 @@
+---
+/**
+ * SW-1: the corner menu on every sky route (top right): a visible link to the plain view (PG-4,
+ * "visible at all times") and a Menu disclosure with every section, About and the CV. A
+ * <details>, so it works without JavaScript; with it (src/landing/stage.ts), section and About
+ * links open in place over the sky (looking up first from the ground), Esc and a click outside
+ * close it. All copy from site.yaml (menu) and sky.yaml (section names).
+ */
+import type { Site } from '../content/schemas';
+import { loadSections } from '../sky/content';
+import { sectionHref } from '../sky/layout';
+
+interface Props {
+  site: Site;
+}
+
+const { site } = Astro.props;
+const sections = await loadSections();
+---
+
+<nav class="menu" aria-label={site.menu.navLabel} data-menu>
+  <a class="pill" href="/plain" data-plain-link>{site.menu.plainView}</a>
+  <details>
+    <summary class="pill">
+      <svg viewBox="0 0 14 10" aria-hidden="true"><path d="M1 1 H13 M1 5 H13 M1 9 H13"></path></svg>
+      {site.menu.label}
+    </summary>
+    <ul data-scrollable>
+      {
+        sections.map((s) => (
+          <li>
+            <a href={sectionHref(s.id)} style={`--section: var(--section-${s.id})`}>
+              <span class="dot" aria-hidden="true" />
+              {s.label}
+            </a>
+          </li>
+        ))
+      }
+      <li class="rule">
+        <a href="/about">{site.menu.about}</a>
+      </li>
+      <li>
+        <a href="/cv.pdf" download>{site.marker.downloadCv}</a>
+      </li>
+    </ul>
+  </details>
+</nav>
+
+<style>
+  /* Top right, above everything on the stage but the curtain. On the laptop the item panel starts
+   * below it (Panel.astro); on the phone it sits above the key's row (SkyKey.astro). */
+  .menu {
+    position: absolute;
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: max(0.75rem, env(safe-area-inset-right));
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  /* Phone: a slimmer row, so the key below it stays clear of the constellation names. */
+  @media (orientation: portrait), (max-width: 40rem) {
+    .menu .pill {
+      min-height: 2rem;
+      padding: 0 0.8rem;
+    }
+  }
+
+  @media (min-width: 75rem) and (min-height: 40rem) {
+    .menu {
+      top: max(1.25rem, env(safe-area-inset-top));
+      right: 1.5rem;
+    }
+  }
+
+  .pill {
+    /* flex, not inline-flex: the summary's line box would add height around it. */
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    min-height: 2.25rem;
+    padding: 0 0.9rem;
+    line-height: 1;
+    border: 1px solid rgb(232 236 246 / 0.16);
+    border-radius: 999px;
+    background: rgb(5 7 15 / 0.55);
+    backdrop-filter: blur(6px);
+    color: var(--ink-quiet);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .pill:hover,
+  details[open] > .pill {
+    color: var(--ink);
+    border-color: rgb(242 180 90 / 0.45);
+  }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary svg {
+    width: 0.95em;
+    height: 0.7em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+
+  details {
+    position: relative;
+  }
+
+  ul {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    min-width: 13rem;
+    margin: 0;
+    padding: 0.4rem;
+    list-style: none;
+    border: 1px solid rgb(232 236 246 / 0.14);
+    border-radius: 0.8rem;
+    background: rgb(8 11 24 / 0.88);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.45);
+  }
+
+  ul a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  ul a:hover,
+  ul a:focus-visible {
+    background: rgb(232 236 246 / 0.07);
+    color: var(--amber);
+  }
+
+  .rule {
+    margin-top: 0.3rem;
+    padding-top: 0.3rem;
+    border-top: 1px solid rgb(232 236 246 / 0.1);
+  }
+
+  .dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0 18%, rgb(var(--section) / 0.85) 35%, transparent 72%);
+  }
+</style>

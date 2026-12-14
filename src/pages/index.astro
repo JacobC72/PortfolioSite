@@ -2,20 +2,11 @@
 // The landing (LS, LU): the night scene on the ground, with the signpost; look up to the sky.
 import { getEntry } from 'astro:content';
 import SkyStage from '../components/SkyStage.astro';
+import { personLd } from '../layouts/person';
 
 const entry = await getEntry('site', 'site');
 if (!entry) throw new Error('src/content/site.yaml is missing');
 const site = entry.data;
-
-const personLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Person',
-  name: site.name,
-  url: site.url,
-  email: `mailto:${site.links.email}`,
-};
 ---
 
-<SkyStage site={site} title={site.name} description={site.description} start="ground">
-  <script type="application/ld+json" set:html={JSON.stringify(personLd)} />
-</SkyStage>
+<SkyStage site={site} title={site.name} description={site.description} start="ground" og="home" jsonLd={await personLd(site)} />

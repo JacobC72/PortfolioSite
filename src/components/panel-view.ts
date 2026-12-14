@@ -1,0 +1,152 @@
+/**
+ * What a page shows, whatever it is (an item, a section, About), as plain data: title, meta,
+ * summary, figures, highlights, a section's entries, tags and links. Shared by the glass panel
+ * (Panel.astro) and the plain view (/plain), so both read the same content the same way.
+ */
+import type { Site } from '../content/schemas';
+import { PLACEHOLDER } from '../content/schemas';
+import { itemText, type Item, type Section } from '../sky/content';
+import { itemHref } from '../sky/layout';
+
+/** One item on a section's page (an overview card, a timeline stop or a list row). */
+export interface Entry {
+  title: string;
+  summary: string;
+  href: string;
+  /** Context or role, and the date or dates. */
+  context?: string | undefined;
+  when?: string | undefined;
+  /** The item's first headline figure. */
+  figure?: { label: string; value: string } | undefined;
+  tags: string[];
+  /** A nebula: work still in progress. */
+  forming: boolean;
+}
+
+export interface PageView {
+  title: string;
+  context?: string | undefined;
+  when?: string | undefined;
+  summary?: string | undefined;
+  /** A build's demo, shown first (PG-1): a video with its accessible name, and/or a live link. */
+  demo?: { video?: string | undefined; poster?: string | undefined; videoLabel: string; live?: { label: string; href: string } } | undefined;
+  metrics: { label: string; value: string }[];
+  highlights: string[];
+  tags: string[];
+  links: { label: string; href: string; download?: boolean }[];
+  /** A section's items, and how they are laid out: cards (Research, Personal projects,
+   * Learning), a timeline (Path) or a plain list (Hobbies, until phase 6). */
+  entries: Entry[];
+  layout?: 'cards' | 'timeline' | 'list';
+  /** The mark on a card for work in progress (the key's nebula name). */
+  formingLabel?: string;
+}
+
+const month = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const formatMonth = (ym: string) => month.format(new Date(`${ym}-01T00:00:00Z`));
+
+/** Links not yet available are '' or a placeholder; they are left out. */
+export const realLinks = (pairs: [string, string][]) =>
+  pairs.filter(([, href]) => href !== '' && href !== PLACEHOLDER).map(([label, href]) => ({ label, href }));
+
+const empty = { metrics: [], highlights: [], tags: [], links: [], entries: [] };
+
+export function itemView(site: Site, i: Item): PageView {
+  const copy = site.panel;
+  switch (i.collection) {
+    case 'path': {
+      const d = i.entry.data;
+      return { ...empty, title: d.organisation, context: d.role, when: pathDates(site, d), highlights: d.highlights };
+    }
+    case 'research': {
+      const d = i.entry.data;
+      return {
+        ...base(d),
+        context: d.context,
+        metrics: d.metrics,
+        links: realLinks([
+          [copy.links.report, d.links.report],
+          [copy.links.code, d.links.code],
+          [copy.links.slides, d.links.slides],
+        ]),
+      };
+    }
+    case 'projects': {
+      const d = i.entry.data;
+      return {
+        ...base(d),
+        context: d.context,
+        demo: d.demo && {
+          video: d.demo.video,
+          poster: d.demo.poster,
+          videoLabel: `${copy.demo.video}: ${d.title}`,
+          ...(d.demo.url ? { live: { label: copy.demo.live, href: d.demo.url } } : {}),
+        },
+        metrics: d.metrics,
+        links: realLinks([
+          [copy.links.code, d.links.code],
+          [copy.links.live, d.links.live],
+        ]),
+      };
+    }
+    case 'learning': {
+      const d = i.entry.data;
+      return { ...base(d), context: d.context, highlights: d.highlights };
+    }
+    case 'hobbies':
+    case 'writing':
+      return base(i.entry.data);
+  }
+}
+
+function base(d: { title: string; summary: string; date?: string; tags: string[] }): PageView {
+  return { ...empty, title: d.title, when: d.date === undefined ? undefined : formatMonth(d.date), summary: d.summary, tags: d.tags };
+}
+
+/** A Path stop's dates: "Sept 2025 – Sept 2026", "… – Present", or the start alone. */
+function pathDates(site: Site, d: { start: string; end?: string | undefined }): string {
+  const end = d.end === undefined ? undefined : d.end === 'present' ? site.panel.present : formatMonth(d.end);
+  return end === undefined ? formatMonth(d.start) : `${formatMonth(d.start)} – ${end}`;
+}
+
+/** An item as an entry on its section's page. */
+export function entryOf(site: Site, i: Item): Entry {
+  const href = itemHref(i.collection, i.entry.id);
+  if (i.collection === 'path') {
+    const d = i.entry.data;
+    return { title: d.organisation, summary: d.highlights[0] ?? '', href, context: d.role, when: pathDates(site, d), tags: [], forming: false };
+  }
+  const v = itemView(site, i);
+  const d = i.entry.data;
+  return { ...itemText(i), href, context: v.context, when: v.when, figure: v.metrics[0], tags: v.tags.slice(0, 3), forming: d.status === 'forming' };
+}
+
+export function sectionView(site: Site, s: Section): PageView {
+  return {
+    ...empty,
+    title: s.label,
+    summary: s.description,
+    entries: s.items.map((i) => entryOf(site, i)),
+    layout: s.id === 'path' ? 'timeline' : s.id === 'hobbies' ? 'list' : 'cards',
+    formingLabel: site.sky.key.forming,
+  };
+}
+
+/** About (PG-6): the bio's title and line, then email, LinkedIn, GitHub (once real) and the CV (PG-5). */
+export function aboutView(site: Site, about: { title: string; summary: string }): PageView {
+  return {
+    ...empty,
+    title: about.title,
+    summary: about.summary,
+    links: [...contactLinks(site), { label: site.marker.downloadCv, href: '/cv.pdf', download: true }],
+  };
+}
+
+/** Email, LinkedIn and GitHub, leaving out the ones not available yet. */
+export function contactLinks(site: Site): PageView['links'] {
+  return realLinks([
+    [site.contact.email, `mailto:${site.links.email}`],
+    [site.contact.linkedin, site.links.linkedin],
+    [site.contact.github, site.links.github],
+  ]);
+}

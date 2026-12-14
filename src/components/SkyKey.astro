@@ -124,10 +124,12 @@ const forming = stars.some((s) => s.status === 'forming');
   }
 
   /* Phone (and narrow windows, where the panel becomes a sheet below): the full width, centred,
-   * clear of the constellation names below it. */
+   * below the corner menu's row (CornerMenu.astro) and clear of the constellation names. */
   @media (orientation: portrait), (max-width: 40rem) {
     .key {
+      top: calc(max(0.75rem, env(safe-area-inset-top)) + 2.25rem);
       left: 0.75rem;
+      padding: 0.3rem 0.6rem;
       right: 0.75rem;
       width: auto;
       max-width: none;

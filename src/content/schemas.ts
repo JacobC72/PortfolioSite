@@ -54,16 +54,25 @@ export const researchSchema = star.extend({
   links: z
     .object({ report: linkOrEmpty.default(''), code: linkOrEmpty.default(''), slides: linkOrEmpty.default('') })
     .default({ report: '', code: '', slides: '' }),
-  /** Optional React explainer component name (PG-2). */
-  explainer: z.string().min(1).optional(),
 });
+
+/** A build's demo, shown at the top of its page: a short video (a file in
+ * public/demos/, with an optional poster still) or a live demo's URL, or both. */
+const demo = z
+  .object({
+    video: z.string().regex(/^\/demos\/[\w-]+\.(mp4|webm)$/, 'A video in public/demos/, e.g. /demos/app.mp4').optional(),
+    poster: z.string().regex(/^\/demos\/[\w-]+\.(avif|webp|jpg|png)$/, 'A still in public/demos/').optional(),
+    url: z.string().regex(/^https:\/\/\S+$/, 'Links must be https URLs').optional(),
+  })
+  .refine((d) => d.video !== undefined || d.url !== undefined, { message: 'A demo needs a video or a url' })
+  .refine((d) => d.poster === undefined || d.video !== undefined, { message: 'A poster belongs to a video', path: ['poster'] });
 
 export const projectSchema = star.extend({
   constellation: z.literal('projects'),
   context: z.string().min(1).optional(),
   metrics: z.array(metric).max(3).default([]),
   links: z.object({ code: linkOrEmpty.default(''), live: linkOrEmpty.default('') }).default({ code: '', live: '' }),
-  explainer: z.string().min(1).optional(),
+  demo: demo.optional(),
 });
 
 /** A hobby (Hiking, Running, Cycling, Swimming, Spanish): a star of its own, undated. Its stats
@@ -102,6 +111,13 @@ export const activitySchema = z.object({
 export const writingSchema = star.extend({
   constellation: z.literal('writing'),
   draft: z.boolean().default(true),
+});
+
+/** The About page (/about): a short bio in the MDX body. Not a star; reached from the menu. */
+export const aboutSchema = z.object({
+  title: z.string().min(1),
+  /** One line under the title, and the page's description for search. */
+  summary: z.string().min(1),
 });
 
 /** One stop on the Path timeline (education or experience). */
@@ -144,7 +160,32 @@ export const siteSchema = z.object({
     linkedin: linkOrEmpty,
     github: linkOrEmpty,
   }),
-  plainViewLabel: z.string().min(1),
+  /** Labels for the contact links (PG-6), shown on About and in the plain view. */
+  contact: z.object({
+    email: z.string().min(1),
+    linkedin: z.string().min(1),
+    github: z.string().min(1),
+  }),
+  /** SW-1: the corner menu on every sky route, with the always-visible plain view link (PG-4). */
+  menu: z.object({
+    /** The disclosure's button. */
+    label: z.string().min(1),
+    /** The navigation landmark's name, for screen readers. */
+    navLabel: z.string().min(1),
+    about: z.string().min(1),
+    plainView: z.string().min(1),
+  }),
+  /** PG-4: the plain view, /plain: the whole site on one page with no 3D. */
+  plain: z.object({
+    title: z.string().min(1),
+    description: z.string().min(1),
+    /** The skip link to the first section. */
+    skip: z.string().min(1),
+    /** The heading of the in-page list of sections. */
+    contents: z.string().min(1),
+    /** The link back to the 3D site. */
+    nightView: z.string().min(1),
+  }),
   /** Text for the 3D scene (the canvas never renders text itself). */
   scene: z.object({
     /** Text alternative for the canvas, read by screen readers. */
@@ -176,6 +217,11 @@ export const siteSchema = z.object({
       slides: z.string().min(1),
       live: z.string().min(1),
     }),
+    /** A build's demo (PG-1): the video's accessible name, and the link to a live demo. */
+    demo: z.object({ video: z.string().min(1), live: z.string().min(1) }),
+    /** A research page's interactive explainer (PG-2): its label, and the note shown in its place
+     * without JavaScript (and in the plain view). */
+    explainer: z.object({ label: z.string().min(1), fallback: z.string().min(1) }),
   }),
 });
 

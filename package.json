@@ -12,7 +12,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --project unit",
+    "test:dist": "vitest run --project dist",
     "test:watch": "vitest",
     "check:placeholders": "node scripts/check-placeholders.mjs",
     "data:terrain": "node scripts/data/terrain.mjs",
@@ -21,14 +22,16 @@
     "data:hero-time": "node scripts/data/hero-time.mjs",
     "data:viewpoints": "node scripts/data/viewpoints.mjs",
     "data:poster": "node scripts/data/poster.mjs",
+    "data:og": "node scripts/data/og.mjs",
     "data:signpost": "node scripts/data/signpost.mjs",
     "size": "node scripts/bundle-size.mjs",
+    "lighthouse": "lhci autorun",
     "shoot": "node scripts/shoot.mjs",
     "compare:reference": "node scripts/compare-reference.mjs",
     "test:e2e": "playwright test",
     "test:e2e:determinism": "playwright test --grep @determinism",
-    "test:e2e:ci": "playwright test --grep \"@determinism|@landing|@sky\" --max-failures=1",
-    "ci": "npm run lint && npm run check && npm test && npm run build"
+    "test:e2e:ci": "playwright test --grep \"@determinism|@landing|@sky|@pages\" --max-failures=1",
+    "ci": "npm run lint && npm run check && npm test && npm run build && npm run test:dist"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
@@ -44,7 +47,9 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@lhci/cli": "^0.17.0",
     "@playwright/test": "1.65.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

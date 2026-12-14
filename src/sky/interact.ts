@@ -52,12 +52,17 @@ export function initSky(root: HTMLElement, open: (href: string) => void): SkyCon
     const key = quad.map((v) => v.toFixed(2)).join();
     if (key === last) return;
     last = key;
+    // Each point keeps its CSS place (percentages of the layer) and is moved from there by a
+    // transform: moving `left` and `top` would count as layout shift (Lighthouse's CLS) when a
+    // direct visit starts flown in to a star.
+    const width = layer.clientWidth;
+    const height = layer.clientHeight;
     for (const { el, uv: [u = 0, v = 0], name } of points) {
-      const [x, y] = mapPoint(quad, u, v);
-      // Names on whole pixels, so their text stays crisp (and renders the same every time); stars
-      // keep fractions so the lines still meet them.
-      el.style.left = name ? `${Math.round(x)}px` : `${x.toFixed(2)}px`;
-      el.style.top = name ? `${Math.round(y)}px` : `${y.toFixed(2)}px`;
+      let [x, y] = mapPoint(quad, u, v);
+      // Names land on whole pixels, so their text stays crisp (and renders the same every time);
+      // stars keep fractions so the lines still meet them.
+      if (name) [x, y] = [Math.round(x), Math.round(y)];
+      el.style.transform = `translate(${(x - u * width).toFixed(2)}px, ${(y - v * height).toFixed(2)}px)`;
     }
     for (const { el, uv: [u1 = 0, v1 = 0, u2 = 0, v2 = 0] } of lines) {
       const [x1, y1] = mapPoint(quad, u1, v1);

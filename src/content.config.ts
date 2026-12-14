@@ -2,6 +2,7 @@ import { defineCollection } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { parse as parseYaml } from 'yaml';
 import {
+  aboutSchema,
   activitySchema,
   constellationSchema,
   hobbySchema,
@@ -22,6 +23,8 @@ export const collections = {
   learning: defineCollection({ loader: mdx('learning'), schema: learningSchema }),
   activities: defineCollection({ loader: mdx('activities'), schema: activitySchema }),
   writing: defineCollection({ loader: mdx('writing'), schema: writingSchema }),
+  // One entry, id "about": the About page's bio (/about).
+  about: defineCollection({ loader: mdx('about'), schema: aboutSchema }),
   path: defineCollection({
     loader: glob({ pattern: '**/*.yaml', base: './src/content/path' }),
     schema: pathSchema,

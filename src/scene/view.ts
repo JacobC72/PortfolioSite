@@ -26,6 +26,11 @@ export interface ViewState {
    * flown in (0 = the open sky, 1 = at the star; already eased by the page).
    */
   focus: { u: number; v: number; zoom: number };
+  /**
+   * Leaves the signpost card out of the frame. Only `npm run data:poster` sets it: it shoots the
+   * ground with and without the card, for a card-free poster and the card's cut-out.
+   */
+  hideSign?: boolean;
 }
 
 declare global {
