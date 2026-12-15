@@ -261,7 +261,7 @@ test.describe('templates @pages', () => {
   test('PG-1: section pages show cards; Path is a timeline; Hobbies a list', async ({ page }) => {
     await page.goto(`/research?${QUERY}`);
     const cards = page.locator('[data-panel="/research"] [data-entries="cards"] .card');
-    await expect(cards).toHaveCount(4);
+    await expect(cards).toHaveCount(5);
     // The dissertation's card carries its top figure and its tags.
     const rag = page.locator('[data-panel="/research"] a.card[href="/research/multimodal-rag"]');
     await expect(rag.locator('.figure-value')).toHaveText('92%');
