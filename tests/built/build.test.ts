@@ -93,7 +93,7 @@ describe('the built site', () => {
 
   it('names an item page "Item · Section · Jacob Crossley"', () => {
     const page = indexed.find((p) => p.file === 'research/multimodal-rag.html');
-    expect(page?.title).toMatch(/^.+ · Research · Jacob Crossley$/);
+    expect(page?.title).toMatch(/^.+ · Academic\/Research Projects · Jacob Crossley$/);
   });
 
   it('gives every page an Open Graph card whose image exists', () => {

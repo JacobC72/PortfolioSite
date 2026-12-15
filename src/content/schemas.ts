@@ -41,7 +41,11 @@ const star = z.object({
   /** 1 = brightest, 5 = faintest. */
   magnitude: z.number().int().min(1).max(5),
   skyPosition: unitPoint,
+  /** When it started, or when it was done if it has no end. */
   date: yearMonth,
+  /** When it finished, for work that ran over months: shown as "date – end". Work in progress
+   * (status forming) without an end shows as "date – Present". */
+  end: z.union([yearMonth, z.literal('present')]).optional(),
   tags: z.array(z.string().min(1)).default([]),
 });
 
@@ -77,7 +81,7 @@ export const projectSchema = star.extend({
 
 /** A hobby (Hiking, Running, Cycling, Swimming, Spanish): a star of its own, undated. Its stats
  * and past activities come in phase 6. */
-export const hobbySchema = star.omit({ date: true }).extend({
+export const hobbySchema = star.omit({ date: true, end: true }).extend({
   constellation: z.literal('hobbies'),
 });
 

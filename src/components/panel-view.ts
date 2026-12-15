@@ -61,7 +61,7 @@ export function itemView(site: Site, i: Item): PageView {
     case 'research': {
       const d = i.entry.data;
       return {
-        ...base(d),
+        ...base(d, itemDates(site, i)),
         context: d.context,
         metrics: d.metrics,
         links: realLinks([
@@ -74,7 +74,7 @@ export function itemView(site: Site, i: Item): PageView {
     case 'projects': {
       const d = i.entry.data;
       return {
-        ...base(d),
+        ...base(d, itemDates(site, i)),
         context: d.context,
         demo: d.demo && {
           video: d.demo.video,
@@ -91,22 +91,39 @@ export function itemView(site: Site, i: Item): PageView {
     }
     case 'learning': {
       const d = i.entry.data;
-      return { ...base(d), context: d.context, highlights: d.highlights };
+      return { ...base(d, itemDates(site, i)), context: d.context, highlights: d.highlights };
     }
     case 'hobbies':
     case 'writing':
-      return base(i.entry.data);
+      return base(i.entry.data, itemDates(site, i));
   }
 }
 
-function base(d: { title: string; summary: string; date?: string; tags: string[] }): PageView {
-  return { ...empty, title: d.title, when: d.date === undefined ? undefined : formatMonth(d.date), summary: d.summary, tags: d.tags };
+function base(d: { title: string; summary: string; tags: string[] }, when?: string): PageView {
+  return { ...empty, title: d.title, when, summary: d.summary, tags: d.tags };
 }
 
 /** A Path stop's dates: "Sept 2025 – Sept 2026", "… – Present", or the start alone. */
 function pathDates(site: Site, d: { start: string; end?: string | undefined }): string {
   const end = d.end === undefined ? undefined : d.end === 'present' ? site.panel.present : formatMonth(d.end);
   return end === undefined ? formatMonth(d.start) : `${formatMonth(d.start)} – ${end}`;
+}
+
+/** An item's dates as shown: a range when it has an end or is still in progress ("Nov 2026 –
+ * Present"), else its month. Hobbies have none. */
+export function itemDates(site: Site, i: Item): string | undefined {
+  if (i.collection === 'path') return pathDates(site, i.entry.data);
+  if (i.collection === 'hobbies') return undefined;
+  const d = i.entry.data;
+  return pathDates(site, { start: d.date, end: d.end ?? (d.status === 'forming' ? 'present' : undefined) });
+}
+
+/** The line under a star's title in its sky label (SN-2): a research item's context and every
+ * dated item's dates. */
+export function itemMeta(site: Site, i: Item): string | undefined {
+  const parts = [i.collection === 'research' ? i.entry.data.context : undefined, itemDates(site, i)];
+  const line = parts.filter((p) => p !== undefined && p !== '').join(' · ');
+  return line === '' ? undefined : line;
 }
 
 /** An item as an entry on its section's page. */

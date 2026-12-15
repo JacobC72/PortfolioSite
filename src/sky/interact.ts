@@ -29,6 +29,7 @@ export function initSky(root: HTMLElement, open: (href: string) => void): SkyCon
   if (!layer || !tip) return null;
   const tipTitle = tip.querySelector<HTMLElement>('[data-tip-title]');
   const tipSummary = tip.querySelector<HTMLElement>('[data-tip-summary]');
+  const tipMeta = tip.querySelector<HTMLElement>('[data-tip-meta]');
   const nav = root.querySelector<HTMLElement>('[data-sky-nav]');
 
   const uv = (el: Element) => (el.getAttribute('data-uv') ?? '').split(' ').map(Number);
@@ -61,7 +62,13 @@ export function initSky(root: HTMLElement, open: (href: string) => void): SkyCon
       let [x, y] = mapPoint(quad, u, v);
       // Names land on whole pixels, so their text stays crisp (and renders the same every time);
       // stars keep fractions so the lines still meet them.
-      if (name) [x, y] = [Math.round(x), Math.round(y)];
+      if (name) {
+        // A name on the screen is kept whole on it: a long one near the edge would run off. One
+        // whose constellation is off screen (zoomed to a star) stays off.
+        const half = el.offsetWidth / 2;
+        if (x >= 0 && x <= width) x = Math.min(Math.max(x, half + 4), width - half - 4);
+        [x, y] = [Math.round(x), Math.round(y)];
+      }
       el.style.transform = `translate(${(x - u * width).toFixed(2)}px, ${(y - v * height).toFixed(2)}px)`;
     }
     for (const { el, uv: [u1 = 0, v1 = 0, u2 = 0, v2 = 0] } of lines) {
@@ -86,6 +93,7 @@ export function initSky(root: HTMLElement, open: (href: string) => void): SkyCon
       for (const { el: line } of lines) line.classList.toggle('hot', line.dataset.constellation === constellation);
       if (tipTitle) tipTitle.textContent = '';
     } else if (tipTitle) tipTitle.textContent = el.dataset.title ?? '';
+    if (tipMeta) tipMeta.textContent = el.dataset.meta ?? '';
     if (tipSummary) tipSummary.textContent = el.dataset.summary ?? '';
     tip!.hidden = false;
     placeTip(el);

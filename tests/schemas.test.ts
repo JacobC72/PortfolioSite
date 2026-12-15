@@ -56,6 +56,7 @@ describe('research schema', () => {
     ['wrong section for the collection', { constellation: 'projects' }],
     ['http link', { links: { report: 'http://example.com' } }],
     ['more than three metrics', { metrics: Array(4).fill({ label: 'a', value: 'b' }) }],
+    ['end not YYYY-MM or present', { end: 'ongoing' }],
   ])('rejects %s', (_name, override) => {
     expect(researchSchema.safeParse({ ...research, ...override }).success).toBe(false);
   });
@@ -63,6 +64,11 @@ describe('research schema', () => {
   it('rejects a missing required field', () => {
     const { context: _context, ...rest } = research;
     expect(researchSchema.safeParse(rest).success).toBe(false);
+  });
+
+  it('takes an optional end: a month or present (a date range)', () => {
+    expect(researchSchema.safeParse({ ...research, end: '2026-09' }).success).toBe(true);
+    expect(researchSchema.safeParse({ ...research, end: 'present' }).success).toBe(true);
   });
 
   it('defaults status to shipped', () => {

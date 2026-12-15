@@ -15,9 +15,15 @@
  * The layer is aria-hidden: its accessible twin is the keyboard list (SkyNav.astro, SN-5).
  * A star's colour is its section's: the --section-* tokens in Base.astro, shared with the key.
  */
-import { loadSky } from '../sky/content';
+import { getEntry } from 'astro:content';
+import { loadItems, loadSky } from '../sky/content';
+import { itemHref } from '../sky/layout';
+import { itemMeta } from './panel-view';
 
-const { stars, lines, labels } = await loadSky();
+const [{ stars, lines, labels }, items, siteEntry] = await Promise.all([loadSky(), loadItems(), getEntry('site', 'site')]);
+if (!siteEntry) throw new Error('src/content/site.yaml is missing');
+/** Each star's line under its title (SN-2): a research item's context, and its dates. */
+const meta = new Map(items.map((i) => [itemHref(i.collection, i.entry.id), itemMeta(siteEntry.data, i)]));
 
 const pc = (v: number) => `${(v * 100).toFixed(3)}%`;
 const n = (v: number) => v.toFixed(5);
@@ -59,6 +65,7 @@ const size = (m: number) => 16 - 2 * m;
         data-constellation={s.constellation}
         data-uv={`${n(s.x)} ${n(s.y)}`}
         data-title={s.title}
+        data-meta={meta.get(s.href)}
         data-summary={s.summary}
       />
     ))
@@ -80,6 +87,7 @@ const size = (m: number) => 16 - 2 * m;
   <!-- One label, moved to whichever star or name is hovered, tapped or focused (SN-2). -->
   <div class="tip" data-tip hidden>
     <strong data-tip-title></strong>
+    <small data-tip-meta></small>
     <span data-tip-summary></span>
   </div>
 </div>
@@ -216,6 +224,19 @@ const size = (m: number) => 16 - 2 * m;
     opacity: 0;
   }
 
+  /* Phones: a long name ("Academic/Research Projects") takes two lines rather than running off
+   * the screen or into its neighbour. */
+  @media (max-width: 40rem) {
+    .label {
+      width: max-content;
+      max-width: 10.5rem;
+      white-space: normal;
+      text-align: center;
+      line-height: 1.35;
+      letter-spacing: 0.2em;
+    }
+  }
+
   :global([data-view='sky']) .label {
     opacity: 1;
     transition:
@@ -262,6 +283,21 @@ const size = (m: number) => 16 - 2 * m;
   }
 
   .tip strong:empty {
+    display: none;
+  }
+
+  /* Context and dates, in the small amber capitals of the cards' meta line. */
+  .tip small {
+    display: block;
+    margin-top: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .tip small:empty {
     display: none;
   }
 

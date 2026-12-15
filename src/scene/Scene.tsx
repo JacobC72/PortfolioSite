@@ -205,10 +205,15 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
     restPos.copy(camera.position);
     const pitch = c.pitch + (c.skyPitch - c.pitch) * view.lift;
     // LS-5: parallax is a small step sideways and up (so the near signpost moves against the far
-    // mountains) plus a slight turn, like looking through a window.
+    // mountains) plus a slight turn, like looking through a window. It fades out as the view
+    // zooms to a star (SN-3): through the narrow field the same turn would sweep the stars under
+    // the cursor, so a hovered star slid away and back and its label flickered.
+    const still = 1 - view.focus.zoom;
+    const px = view.parallaxX * still;
+    const py = view.parallaxY * still;
     camera.rotation.set(
-      (pitch - view.parallaxY * PARALLAX_TURN * 0.6) * DEG,
-      (-c.yaw - view.parallaxX * PARALLAX_TURN) * DEG,
+      (pitch - py * PARALLAX_TURN * 0.6) * DEG,
+      (-c.yaw - px * PARALLAX_TURN) * DEG,
       0,
       'YXZ',
     );
@@ -230,7 +235,7 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
     }
-    scratch.set(view.parallaxX * PARALLAX_STEP, -view.parallaxY * PARALLAX_STEP * 0.5, 0).applyQuaternion(camera.quaternion);
+    scratch.set(px * PARALLAX_STEP, -py * PARALLAX_STEP * 0.5, 0).applyQuaternion(camera.quaternion);
     camera.position.add(scratch);
     u.starBoost.value = 1 + (store.look.lookUp.starBoost - 1) * view.lift;
 

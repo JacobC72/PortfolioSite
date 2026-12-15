@@ -3,7 +3,7 @@
 # anchor and size are fractions of the camera's sky region (SKY-2).
 # Each label is also the section's name in the key and the title of its page (/research …).
 research:
-  label: Research
+  label: Academic/Research Projects
   description: "[Placeholder]"
   anchor: [0.3, 0.35]
   size: [0.3, 0.3]
