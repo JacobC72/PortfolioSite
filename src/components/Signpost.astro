@@ -49,7 +49,7 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
   }
   <header class="board name" style={box(BOARDS.name)}>
     <Name class="title">{site.name}</Name>
-    <p>{site.oneLiner}</p>
+    {site.oneLiner && <p>{site.oneLiner}</p>}
   </header>
   <nav aria-label={site.name}>
     <a class="board arm" style={box(BOARDS.cv)} href="/cv.pdf" download>{site.marker.downloadCv}</a>

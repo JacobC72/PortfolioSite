@@ -88,7 +88,7 @@ test.describe('sky layer @sky', () => {
     expect(Math.abs(y0 - (uv[1] ?? 0) * size.height)).toBeLessThan(1.5);
     // The scene placed it (a translate from its CSS place, not a layout move), with no transform
     // on the layer.
-    expect(await s.evaluate((el) => el.style.transform)).toMatch(/^translate\(/);
+    expect(await s.evaluate((el) => el.style.translate)).toMatch(/^calc\(/);
     expect(await page.locator('[data-sky]').evaluate((el) => getComputedStyle(el).transform)).toBe('none');
 
     // Lean the view: the star moves with the sky, and its lines still meet it.
@@ -187,6 +187,24 @@ test.describe('sky layer @sky', () => {
     const box = await panel.boundingBox();
     if (!isMobile && box) expect(x).toBeLessThan(box.x);
     if (isMobile && box) expect((await centre(s))[1]).toBeLessThan(box.y);
+  });
+
+  test('SN-2: with a panel open, a hovered star stays under the cursor and its label stays shown', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'hover is a mouse behaviour');
+    await open(page);
+    await star(page).click();
+    await expect.poll(() => page.evaluate(() => window.__view?.focus.zoom ?? 0)).toBe(1);
+    // Another star, zoomed in, so far from its CSS place: the hover's scale used to multiply that
+    // offset, throwing the star from under the cursor and back.
+    const other = page.locator('[data-star="/research/multimodal-rag"]');
+    const [x, y] = await centre(other);
+    await page.mouse.move(x, y, { steps: 4 });
+    await expect(tip(page)).toBeVisible();
+    for (let i = 0; i < 6; i++) await page.mouse.move(x + (i % 2 ? 3 : -3), y + (i % 3) - 1);
+    await frames(page);
+    await expect(tip(page)).toBeVisible();
+    const [x2, y2] = await centre(other);
+    expect(Math.hypot(x2 - x, y2 - y)).toBeLessThan(2);
   });
 
   for (const how of ['close', 'Escape', 'Back'] as const) {

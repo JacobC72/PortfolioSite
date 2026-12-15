@@ -7,11 +7,21 @@ research:
   description: "[Placeholder]"
   anchor: [0.3, 0.35]
   size: [0.3, 0.3]
+  # Set by hand: in date order the lines cross.
+  lines:
+    - [vae-mathematics, federated-glucose]
+    - [federated-glucose, formality-bias]
+    - [formality-bias, multimodal-rag]
+    - [multimodal-rag, adaptive-modality-fusion]
 projects:
   label: Personal projects
   description: "[Placeholder]"
   anchor: [0.72, 0.3]
   size: [0.25, 0.25]
+  lines:
+    - [ai-vs-goldfish, invoice-product-code-resolver]
+    - [invoice-product-code-resolver, this-website]
+    - [this-website, learning-tool]
 hobbies:
   label: Hobbies
   description: "[Placeholder]"

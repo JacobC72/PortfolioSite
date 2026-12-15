@@ -45,7 +45,7 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
     <header class="masthead">
       <a class="night" href="/">{copy.nightView}</a>
       <h1>{site.name}</h1>
-      <p class="one-liner">{site.oneLiner}</p>
+      {site.oneLiner && <p class="one-liner">{site.oneLiner}</p>}
       <ul class="contact">
         {
           contact.map((l) => (

@@ -84,7 +84,8 @@ test.describe('landing @landing', () => {
   test('LS-6: the marker is real HTML: name, one-liner and three exits', async ({ page }) => {
     await open(page);
     await expect(page.getByRole('heading', { level: 1, name: site.name })).toBeVisible();
-    await expect(page.locator('[data-sign]').getByText(site.oneLiner)).toBeVisible();
+    if (site.oneLiner) await expect(page.locator('[data-sign]').getByText(site.oneLiner)).toBeVisible();
+    else await expect(page.locator('[data-sign] .name p')).toHaveCount(0);
     await expect(page.getByRole('button', { name: site.marker.lookUp })).toBeVisible();
     await expect(page.getByRole('link', { name: site.marker.downloadCv })).toHaveAttribute('href', '/cv.pdf');
     await expect(page.getByRole('link', { name: site.marker.getInTouch })).toHaveAttribute('href', `mailto:${site.links.email}`);

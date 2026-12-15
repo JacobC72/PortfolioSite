@@ -69,7 +69,10 @@ export function initSky(root: HTMLElement, open: (href: string) => void): SkyCon
         if (x >= 0 && x <= width) x = Math.min(Math.max(x, half + 4), width - half - 4);
         [x, y] = [Math.round(x), Math.round(y)];
       }
-      el.style.transform = `translate(${(x - u * width).toFixed(2)}px, ${(y - v * height).toFixed(2)}px)`;
+      // Through `translate`, after the CSS centring: a hovered star's `scale` would multiply an
+      // offset set in `transform`, and zoomed in (a panel open) the offsets are large, so the
+      // star jumped from under the cursor and back, flickering its label.
+      el.style.translate = `calc(-50% + ${(x - u * width).toFixed(2)}px) calc(-50% + ${(y - v * height).toFixed(2)}px)`;
     }
     for (const { el, uv: [u1 = 0, v1 = 0, u2 = 0, v2 = 0] } of lines) {
       const [x1, y1] = mapPoint(quad, u1, v1);

@@ -145,7 +145,8 @@ export const pathSchema = z
 /** Site-wide copy: every visible string outside a content entry lives here. */
 export const siteSchema = z.object({
   name: z.string().min(1),
-  oneLiner: z.string().min(1),
+  /** A line under the name on the sign and the plain view; empty shows none. */
+  oneLiner: z.string().default(''),
   /** SEO description for the home page. */
   description: z.string().min(1),
   url: z.string().regex(/^https:\/\/\S+$/),
