@@ -108,6 +108,42 @@ export default function TuningPanel({ store }: { store: SceneStore }) {
     Lake: folder(inputsFor(look.lake, RANGES, store.update, 'W '), { collapsed: true }),
     // "ribbons" takes effect on reload (it changes the shader).
     Aurora: folder(inputsFor(look.aurora, RANGES, store.update, 'A '), { collapsed: true }),
+    Moon: folder(
+      inputsFor(
+        look.moon,
+        {
+          altitude: { min: 0, max: 60, step: 0.5 },
+          bearing: { min: 150, max: 320, step: 0.5 },
+          size: { min: 0.1, max: 3, step: 0.05 },
+          brightness: { min: 0, max: 8, step: 0.05 },
+          earthshine: { min: 0, max: 0.3, step: 0.005 },
+          halo: { min: 0, max: 1, step: 0.01 },
+          haloWidth: { min: 0.5, max: 30, step: 0.5 },
+          light: { min: 0, max: 2, step: 0.01 },
+          dim: { min: 0, max: 1, step: 0.01 },
+          sky: { min: 0, max: 3, step: 0.01 },
+          key: { min: 0, max: 3, step: 0.01 },
+        },
+        store.update,
+        'Mo ',
+      ),
+      { collapsed: true },
+    ),
+    Meteors: folder(
+      inputsFor(
+        look.meteors,
+        {
+          gapMin: { min: 1, max: 120, step: 1 },
+          gapMax: { min: 1, max: 180, step: 1 },
+          brightness: { min: 0, max: 10, step: 0.05 },
+          width: { min: 0.5, max: 5, step: 0.05 },
+          tail: { min: 0.05, max: 1, step: 0.01 },
+        },
+        store.update,
+        'Me ',
+      ),
+      { collapsed: true },
+    ),
     Mist: folder(inputsFor(look.mist, RANGES, store.update, 'M '), { collapsed: true }),
     'Look up': folder(inputsFor(look.lookUp, { starBoost: { min: 1, max: 2, step: 0.01 } }, store.update, 'U '), { collapsed: true }),
     Focus: folder(inputsFor(look.focus, { fovScale: { min: 0.3, max: 1, step: 0.01 } }, store.update, 'F '), { collapsed: true }),

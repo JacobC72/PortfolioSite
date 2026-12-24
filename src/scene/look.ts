@@ -41,9 +41,15 @@ export interface Composition extends SignPlacement {
 }
 
 export interface Look {
-  /** Sky time used when no ?t= is given (phase 5 switches this to the live time). */
+  /**
+   * The composed sky time: the stars and the Milky Way always show this night unless ?t= is given
+   * (not the live time; see src/scene/sky-time.ts). The panel can edit it.
+   */
   heroTime: string;
-  /** Aurora level used when no ?kp= is given. */
+  /**
+   * The hero Kp: the aurora on posters and on deterministic links without ?kp=. A live visit
+   * uses the real Kp instead (SKY-4; src/scene/kp.ts).
+   */
   kp: number;
   landscape: Composition;
   portrait: Composition;
@@ -124,6 +130,47 @@ export interface Look {
     brightness: number;
     /** Curtains layered one behind another (quality tiers lower this). */
     ribbons: number;
+  };
+  /**
+   * The moon (SKY-3): tonight's phase at its real place. Its light is mildly realistic: it dims the faint stars and the Milky Way a little and lifts the ground, capped so
+   * a full moon never washes out the hero Milky Way.
+   */
+  moon: {
+    /**
+     * Where the moon stands, degrees: altitude and compass bearing. Composed, like the aurora: the real moon is in view only ~7% of the time; its phase and lit side are real.
+     */
+    altitude: number;
+    bearing: number;
+    /** Angular radius, degrees (the real moon's is 0.26; the scene's sky is exaggerated). */
+    size: number;
+    /** Brightness of the lit disc. */
+    brightness: number;
+    /** Brightness of the dark side (earthshine), as a fraction of the lit side. */
+    earthshine: number;
+    colour: string;
+    /** Strength and width (degrees) of the glow round the moon, at full moon. */
+    halo: number;
+    haloWidth: number;
+    /** Overall strength of the moonlight effects below (0 turns them off). */
+    light: number;
+    /** At full moonlight: how much the Milky Way and the faint stars dim (0 to 1, the cap). */
+    dim: number;
+    /** At full moonlight: how much the sky's glow brightens, and the terrain's key light. */
+    sky: number;
+    key: number;
+  };
+  /** Shooting stars (SKY-6, LS-7; timing and showers in src/scene/meteors.ts). */
+  meteors: {
+    /** The wait between them on a quiet night, seconds (showers divide it). */
+    gapMin: number;
+    gapMax: number;
+    /** Brightness of the head at its peak (above 1 blooms). */
+    brightness: number;
+    colour: string;
+    /** Width of the streak, pixels. */
+    width: number;
+    /** Length of the glowing trail behind the head, as a fraction of the path. */
+    tail: number;
   };
   /** Ground mist: height fog that pools near Glaslyn's level and drifts. */
   mist: {
@@ -270,6 +317,28 @@ export const LOOK: Look = {
   aurora: {
     brightness: 1,
     ribbons: 3,
+  },
+  moon: {
+    altitude: 21,
+    bearing: 233,
+    size: 0.8,
+    brightness: 2.5,
+    earthshine: 0.025,
+    colour: '#fff1dc',
+    halo: 0.2,
+    haloWidth: 5,
+    light: 1,
+    dim: 0.25,
+    sky: 0.6,
+    key: 0.8,
+  },
+  meteors: {
+    gapMin: 20,
+    gapMax: 60,
+    brightness: 4,
+    colour: '#e6eeff',
+    width: 1.6,
+    tail: 0.55,
   },
   mist: {
     level: 15,

@@ -31,6 +31,18 @@ export interface ViewState {
    * ground with and without the card, for a card-free poster and the card's cut-out.
    */
   hideSign?: boolean;
+  /** The moment the sky shows (SKY-1), as an ISO string, written by the scene when it changes. */
+  skyTime?: string;
+  /** The moon now (SKY-3), written by the scene when it is recomputed; the readout names it. */
+  moon?: { phase: string; illuminated: number; altitude: number };
+  /**
+   * The Kp the aurora shows (SKY-4): `?kp=`, the hero value on other deterministic links, or the
+   * live value. null when the live value couldn't be had (the readout then leaves Kp out);
+   * absent while it is being fetched.
+   */
+  kp?: number | null;
+  /** Shooting stars seen since the page opened (SKY-6), counted by the scene; for tests. */
+  meteors?: number;
 }
 
 declare global {

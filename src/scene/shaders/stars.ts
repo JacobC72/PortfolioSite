@@ -22,6 +22,7 @@ import {
   vec4,
   varying,
 } from 'three/tsl';
+import { moonLight } from './moon';
 import type { Uniforms } from './uniforms';
 
 /** Distance at which stars are drawn: inside the sky dome, beyond all terrain. */
@@ -52,12 +53,17 @@ export function starNodes(u: Uniforms) {
   const twinkle = float(1).add(scint.mul(sin(u.time.mul(float(6).add(phase.mul(9))).add(phase.mul(40)))));
   const extinction = smoothstep(-0.01, 0.1, elevation).mul(mix(float(0.55), float(1), smoothstep(0, 0.35, elevation)));
   const tint = mix(vec3(1), colour, u.starColour);
+  // Moonlight (SKY-3) washes out the faint stars; the bright ones hold.
+  const moonWash = float(1).sub(moonLight(u).mul(u.moonDim).mul(smoothstep(1.5, 5, mag)));
+  // Stars behind the moon's disc are hidden by it (the stars are drawn after the sky dome).
+  const cosMoon = dot(world, u.moonDirection);
+  const unhidden = smoothstep(u.moonSize.mul(1.1).cos(), u.moonSize.mul(0.9).cos(), cosMoon).oneMinus();
 
   const c = varying(corner);
   const r2 = dot(c, c);
   const disc = exp(r2.mul(-5)).mul(smoothstep(1, 0.6, r2));
   // starBoost rises as the view lifts to the sky: the eyes adjusting to the dark.
-  const brightness = varying(flux.mul(twinkle).mul(extinction).mul(u.starBrightness).mul(u.starBoost));
+  const brightness = varying(flux.mul(twinkle).mul(extinction).mul(moonWash).mul(unhidden).mul(u.starBrightness).mul(u.starBoost));
   const colorNode = varying(tint).mul(brightness).mul(disc);
 
   return { vertexNode, colorNode };

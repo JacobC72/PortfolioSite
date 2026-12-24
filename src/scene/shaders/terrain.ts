@@ -4,6 +4,7 @@
  */
 import { cameraPosition, dot, exp, float, floor, max, mix, normalWorld, positionLocal, positionWorld, vec3 } from 'three/tsl';
 import { withMist } from './mist';
+import { moonLight } from './moon';
 import type { Uniforms } from './uniforms';
 
 /** Vertical exaggeration about the lake level, applied in the vertex shader. */
@@ -22,6 +23,7 @@ export function terrainColor(u: Uniforms) {
   const sky = u.skyHorizon.mul(max(normalWorld.y, 0).pow(2)).mul(u.skylight);
   // A soft key light, so slopes facing it separate from those facing away. It fades with
   // distance along with the haze, so far ridges stay flat silhouettes against the sky.
-  const key = u.keyColour.mul(max(dot(normalWorld, u.keyDirection), 0)).mul(u.key);
+  // Moonlight (SKY-3) strengthens it: the slopes read more on a bright night.
+  const key = u.keyColour.mul(max(dot(normalWorld, u.keyDirection), 0)).mul(u.key).mul(float(1).add(moonLight(u).mul(u.moonKey)));
   return withMist(u, mix(u.terrainNear.add(sky).add(key), u.terrainHaze, h), true);
 }

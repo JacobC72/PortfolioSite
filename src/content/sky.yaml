@@ -16,7 +16,9 @@ research:
 projects:
   label: Personal projects
   description: "[Placeholder]"
-  anchor: [0.72, 0.3]
+  # 0.33, not 0.3: on a phone its name sat 6 px under the key, which wraps to a third line with
+  # Linux and Android fonts (CI, 2026-12-24).
+  anchor: [0.72, 0.33]
   size: [0.25, 0.25]
   lines:
     - [ai-vs-goldfish, invoice-product-code-resolver]

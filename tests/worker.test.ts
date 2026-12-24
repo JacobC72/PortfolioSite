@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import worker from '../worker/index';
 import { canonicalRedirect } from '../worker/redirect';
 
@@ -26,5 +26,17 @@ describe('canonical redirect', () => {
 
     const page = await worker.fetch(new Request('https://jacobcrossley.co.uk/'), env);
     expect(await page.text()).toBe('site');
+  });
+
+  it('routes /api/kp to the Kp proxy, not the assets (SKY-4)', async () => {
+    const assets = vi.fn(async () => new Response('site'));
+    const noaa = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json([{ time_tag: '2026-12-14T18:00:00', Kp: 4 }]));
+    try {
+      const res = await worker.fetch(new Request('https://jacobcrossley.co.uk/api/kp'), { ASSETS: { fetch: assets } });
+      expect(await res.json()).toEqual({ kp: 4, time: '2026-12-14T18:00:00.000Z' });
+      expect(assets).not.toHaveBeenCalled();
+    } finally {
+      noaa.mockRestore();
+    }
   });
 });

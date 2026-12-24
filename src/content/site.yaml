@@ -40,6 +40,23 @@ sky:
     title: Key
     forming: In progress
   navLabel: The sky's constellations
+  # SKY-5: the camera-style line on the ground view. Only what is live: no date (the stars are
+  # the hero night). The moon and Kp parts appear once the scene knows them.
+  readout:
+    place: Yr Wyddfa
+    # The camera's spot above Glaslyn (OS grid 262000 E, 354850 N in look.ts), to ~100 m.
+    coordinates: "53.073° N, 4.061° W"
+    moon: "tonight's moon: {phase}"
+    kp: "tonight's aurora: Kp {kp}"
+    phases:
+      new: new
+      waxing-crescent: waxing crescent
+      first-quarter: first quarter
+      waxing-gibbous: waxing gibbous
+      full: full
+      waning-gibbous: waning gibbous
+      last-quarter: last quarter
+      waning-crescent: waning crescent
 panel:
   close: Close
   back: Back to

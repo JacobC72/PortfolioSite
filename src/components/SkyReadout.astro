@@ -1,0 +1,128 @@
+---
+/**
+ * SKY-5: a camera-display line on the ground view: the place and the camera's coordinates,
+ * tonight's moon and Kp. Only what is live (the stars are the hero night, so no date). The place
+ * and coordinates are in the HTML; the moon and Kp parts
+ * are filled in once the scene reports them (window.__view, the `sky:state` event), and Kp stays
+ * out if the live value couldn't be had. Top left, where nothing else sits on the ground; it fades
+ * as the view tilts up (the key takes that corner in the sky).
+ */
+import type { Site } from '../content/schemas';
+
+interface Props {
+  site: Site;
+}
+
+const { readout } = Astro.props.site.sky;
+const copy = JSON.stringify({ moon: readout.moon, kp: readout.kp, phases: readout.phases });
+---
+
+<p class="readout" data-readout data-copy={copy}>
+  <span class="group"><span>{readout.place}</span><span>{readout.coordinates}</span></span><span class="group"
+    ><span data-part="moon" hidden></span><span data-part="kp" hidden></span></span
+  >
+</p>
+
+<script>
+  import { SKY_STATE } from '../scene/events';
+  import { getView } from '../scene/view';
+  import { readoutParts, type ReadoutCopy } from '../sky/readout';
+
+  const el = document.querySelector<HTMLElement>('[data-readout]');
+  if (el) {
+    const copy = JSON.parse(el.dataset.copy ?? '{}') as ReadoutCopy;
+    const show = (name: 'moon' | 'kp', text: string | null) => {
+      const part = el.querySelector<HTMLElement>(`[data-part="${name}"]`);
+      if (!part) return;
+      part.textContent = text ?? '';
+      part.hidden = text === null;
+    };
+    const render = () => {
+      const parts = readoutParts(copy, getView());
+      show('moon', parts.moon);
+      show('kp', parts.kp);
+    };
+    window.addEventListener(SKY_STATE, render);
+    render();
+  }
+</script>
+
+<style>
+  .readout {
+    position: absolute;
+    left: 1.5rem;
+    /* In line with the corner buttons (CornerMenu.astro). */
+    top: max(0.75rem, env(safe-area-inset-top));
+    min-height: 2.25rem;
+    margin: 0;
+    padding: 0.55rem 1rem;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 0.3rem;
+    /* Wraps (a group at a time) before it reaches the corner buttons (about 13rem wide). */
+    max-width: calc(100% - 17rem);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 1.1;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-quiet);
+    /* The corner buttons' dark glass: it crosses the bright Milky Way. */
+    border: 1px solid rgb(232 236 246 / 0.12);
+    border-radius: 1.125rem;
+    background: rgb(5 7 15 / 0.55);
+    backdrop-filter: blur(6px);
+    /* Gone by a third of the way up, like the scroll prompt. */
+    opacity: calc(1 - var(--lift, 0) * 3);
+    pointer-events: none;
+  }
+
+  /* Each part stays whole; separators only inside a line's group, and between groups on one line. */
+  .group,
+  .group > span {
+    white-space: nowrap;
+  }
+
+  .group:not(:has(> :not([hidden]))) {
+    display: none;
+  }
+
+  .group > span + span:not([hidden])::before,
+  .group + .group::before {
+    content: '·';
+    margin: 0 0.9em;
+  }
+
+  /* In the sky it is out of sight, so out of the accessibility tree too. */
+  :global(.landing[data-view='sky']) .readout {
+    visibility: hidden;
+  }
+
+  @media (min-width: 75rem) and (min-height: 40rem) {
+    .readout {
+      top: max(1.25rem, env(safe-area-inset-top));
+    }
+  }
+
+  /* Narrow screens: under the corner buttons, across the width, a group a line. */
+  @media (orientation: portrait), (max-width: 40rem) {
+    .readout {
+      top: calc(max(0.75rem, env(safe-area-inset-top)) + 2.25rem + 0.5rem);
+      left: 0.75rem;
+      max-width: calc(100% - 1.5rem);
+      min-height: 0;
+      padding: 0.5rem 0.8rem;
+      flex-direction: column;
+      align-items: flex-start;
+      font-size: 0.6rem;
+      letter-spacing: 0.14em;
+      border-radius: 0.75rem;
+    }
+
+    .group + .group::before {
+      content: none;
+    }
+  }
+</style>

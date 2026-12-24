@@ -210,6 +210,27 @@ export const siteSchema = z.object({
     }),
     /** SN-5: the name of the visually hidden list that reaches every star by keyboard. */
     navLabel: z.string().min(1),
+    /** SKY-5: the readout on the ground view: the place and its coordinates, tonight's moon and Kp (no date). */
+    readout: z.object({
+      place: z.string().min(1),
+      /** Where the camera stands, as shown (latitude and longitude). */
+      coordinates: z.string().min(1),
+      /** Tonight's moon; `{phase}` is replaced by one of the phase names below. */
+      moon: z.string().includes('{phase}'),
+      /** The Kp index; `{kp}` is replaced by the rounded value. */
+      kp: z.string().includes('{kp}'),
+      /** One name per phase key (the same keys as MOON_PHASES in src/scene/astro/moon.ts; a test checks). */
+      phases: z.object({
+        new: z.string().min(1),
+        'waxing-crescent': z.string().min(1),
+        'first-quarter': z.string().min(1),
+        'waxing-gibbous': z.string().min(1),
+        full: z.string().min(1),
+        'waning-gibbous': z.string().min(1),
+        'last-quarter': z.string().min(1),
+        'waning-crescent': z.string().min(1),
+      }),
+    }),
   }),
   /** The glass panel an item opens in (SN-3). */
   panel: z.object({

@@ -11,8 +11,12 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Euler, type Mesh, PerspectiveCamera, Quaternion, Vector3, WebGPURenderer } from 'three/webgpu';
 import type { Star } from './data/stars';
 import { heightAt, gridToWorld, type Terrain } from './data/terrain';
-import { SCENE_FAILED, SCENE_READY } from './events';
-import { compositionFor } from './look';
+import { SCENE_FAILED, SCENE_READY, SKY_STATE } from './events';
+import { compositionFor, LOOK } from './look';
+import { composeMoon, moonAt } from './astro/moon';
+import { makeMeteor, MeteorClock, meteorEnd, meteorEnvelope, showerBoost, type MeteorFrame } from './meteors';
+import { streamFor } from './random';
+import { moonTime, skyTime } from './sky-time';
 import { buildLakes } from './objects/lake';
 import { buildSignpost, loadSignpost } from './objects/signpost';
 import { buildSky } from './objects/sky';
@@ -22,7 +26,8 @@ import type { QualityTier } from './params';
 import PerfOverlay from './PerfOverlay';
 import Post from './Post';
 import { afterProbe, initialTier, pixelRatio, targetFps, TIERS } from './quality';
-import { setSkyTime } from './shaders/uniforms';
+import { setAurora, setMoon, setSkyTime } from './shaders/uniforms';
+import { fetchKp } from './kp';
 import { turnTo } from '../sky/focus';
 import { cardInCamera } from './signpost';
 import { getView } from './view';
@@ -62,6 +67,12 @@ function startingTier(store: SceneStore): QualityTier {
   });
 }
 
+/** Tells the page (the readout, SKY-5) which Kp the aurora shows; null when the live one failed. */
+function announceKp(kp: number | null) {
+  getView().kp = kp;
+  window.dispatchEvent(new Event(SKY_STATE));
+}
+
 export default function Scene({ alt }: SceneProps) {
   const store = useMemo(
     () => createStore(window.location.search, window.matchMedia('(prefers-reduced-motion: reduce)').matches),
@@ -78,6 +89,22 @@ export default function Scene({ alt }: SceneProps) {
       ([terrain, stars]) => setData({ terrain, stars }),
     );
   }, [store, card]);
+  // The live Kp (SKY-4), once per visit, in parallel with the data; the aurora eases to it.
+  useEffect(() => {
+    if (!store.fetchKp) {
+      announceKp(store.look.kp);
+      return;
+    }
+    let current = true;
+    void fetchKp().then((kp) => {
+      if (!current) return;
+      if (kp !== null) store.look.kp = kp;
+      announceKp(kp);
+    });
+    return () => {
+      current = false;
+    };
+  }, [store]);
   store.stats.tier = tier;
 
   return (
@@ -144,6 +171,11 @@ const turnAxis = new Vector3();
 const PARALLAX_STEP = 0.35;
 const PARALLAX_TURN = 0.8;
 
+/** A unit world direction through a point of the screen (normalised device coordinates). */
+function directionThrough(camera: PerspectiveCamera, x: number, y: number, out: Vector3): Vector3 {
+  return out.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
+}
+
 function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
   const u = store.uniforms;
   const settings = TIERS[tier];
@@ -154,8 +186,21 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
   const lakes = useMemo(() => buildLakes(terrain, u, settings.reflection), [terrain, u, settings.reflection]);
   const stars = useMemo(() => buildStars(catalogue, extra, store.params.seed, u), [catalogue, extra, store.params.seed, u]);
   const frames = useRef(0);
-  const skyTime = useRef('');
+  const appliedTime = useRef('');
+  const appliedMoon = useRef('');
+  const shownKp = useRef(store.look.kp);
   const probe = useRef({ elapsed: 0, samples: [] as number[], stepDowns: 0 });
+  // Shooting stars (SKY-6): seeded, more often near a shower's peak (the date when the page opened).
+  const meteors = useMemo(() => {
+    const rand = streamFor(store.params.seed, 'meteors');
+    const boost = showerBoost(new Date());
+    const fixed = store.params.meteor;
+    return {
+      boost,
+      clock: store.meteors === 'live' ? new MeteorClock(rand, store.look.meteors, boost) : null,
+      fixed: fixed === null ? null : ({ meteor: makeMeteor(rand), progress: fixed, fresh: true } as MeteorFrame),
+    };
+  }, [store]);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
 
   // A new tier restarts the probe.
@@ -164,16 +209,36 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
     probe.current.samples = [];
   }, [tier]);
 
-  useFrame(({ size }, delta) => {
+  useFrame(({ size, viewport: { dpr } }, delta) => {
     if (!store.frozen) u.time.value += delta;
     store.stats.frame(delta);
 
-    // Sky time: ?t= wins, then the look's hero time (the panel can change it). Live time is phase 5.
-    const t = store.params.time?.toISOString() ?? store.look.heroTime;
-    if (t !== skyTime.current) {
-      const d = new Date(t);
-      if (!Number.isNaN(d.getTime())) setSkyTime(u, d);
-      skyTime.current = t;
+    // Sky time: ?t=, then the look's hero time (the panel can change it; src/scene/sky-time.ts).
+    const d = skyTime(store.params.time, store.look.heroTime, LOOK.heroTime);
+    const t = d.toISOString();
+    if (t !== appliedTime.current) {
+      setSkyTime(u, d);
+      appliedTime.current = t;
+      getView().skyTime = t;
+    }
+    // The moon's phase is real (SKY-3): ?moon=, then ?t=, then the clock. It stands at the look's
+    // composed spot, its lit side as the real sun lights it.
+    const mt = moonTime(store.params.moonTime, store.params.time, Date.now()).getTime();
+    const spot = store.look.moon;
+    const moonKey = `${mt}|${spot.altitude}|${spot.bearing}`;
+    if (moonKey !== appliedMoon.current) {
+      const m = moonAt(new Date(mt));
+      setMoon(u, composeMoon(m, spot.altitude, spot.bearing));
+      appliedMoon.current = moonKey;
+      const before = getView().moon?.phase;
+      getView().moon = { phase: m.phase, illuminated: m.illuminated, altitude: m.altitude };
+      if (m.phase !== before) window.dispatchEvent(new Event(SKY_STATE));
+    }
+    // The aurora eases to a new Kp over a few seconds (the live value arriving), or jumps when frozen.
+    const kpTarget = store.look.kp;
+    if (Math.abs(kpTarget - shownKp.current) > 1e-3) {
+      shownKp.current = store.frozen ? kpTarget : shownKp.current + (kpTarget - shownKp.current) * (1 - Math.exp(-delta / 1.5));
+      setAurora(u, shownKp.current);
     }
 
     // Place the camera for this composition (landscape or portrait).
@@ -238,6 +303,26 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
     scratch.set(px * PARALLAX_STEP, -py * PARALLAX_STEP * 0.5, 0).applyQuaternion(camera.quaternion);
     camera.position.add(scratch);
     u.starBoost.value = 1 + (store.look.lookUp.starBoost - 1) * view.lift;
+
+    // The shooting star: placed in the world where the screen shows it when it first appears (so
+    // it stays put if the view moves), drawn by the dome shader (src/scene/shaders/meteor.ts).
+    const flight = meteors.fixed ?? (store.frozen ? null : meteors.clock?.step(delta, meteors.boost) ?? null);
+    if (flight) {
+      if (flight.fresh) {
+        view.meteors = (view.meteors ?? 0) + 1;
+        camera.updateMatrixWorld();
+        const end = meteorEnd(flight.meteor, aspect);
+        directionThrough(camera, flight.meteor.start[0], flight.meteor.start[1], u.meteorStart.value);
+        directionThrough(camera, end[0], end[1], u.meteorEnd.value);
+        if (meteors.fixed) meteors.fixed = { ...meteors.fixed, fresh: false };
+      }
+      u.meteorHead.value = flight.progress;
+      u.meteorGain.value = meteorEnvelope(flight.progress) * flight.meteor.brightness;
+      // Width in CSS pixels, thinned on dense screens (a 3× phone would otherwise draw a rod).
+      u.meteorWidth.value = (store.look.meteors.width * ((camera.fov * DEG) / size.height)) / Math.sqrt(dpr);
+    } else {
+      u.meteorGain.value = 0;
+    }
 
     // Tell the page where the card is on screen, so the HTML text stays on its boards.
     if (view.onSign) {

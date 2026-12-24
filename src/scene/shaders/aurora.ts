@@ -3,7 +3,8 @@
  * lower edge wanders in elevation along the azimuth (low-frequency noise), fine vertical rays
  * come from high-frequency noise along the azimuth only, and the colour runs from oxygen green
  * (557.7 nm) at the base to magenta-red (630 nm) at the top. Kp sets brightness and
- * how high the curtains reach. Placement (azimuth, width) is artistic, per composition.
+ * how high the curtains reach, through auroraFor (src/scene/aurora.ts). Placement (azimuth, width)
+ * is artistic, per composition.
  *
  * The noise only runs inside the aurora's window (an If branch): the rest of the sky skips it.
  */
@@ -22,12 +23,12 @@ export function aurora(u: Uniforms, direction: Node<'vec3'>, ribbons: number) {
     // Azimuth relative to the aurora's centre, wrapped to −π…π.
     const rel = mod(bearing.sub(u.auroraAzimuth).add(Math.PI), 2 * Math.PI).sub(Math.PI).toVar();
     const side = smoothstep(u.auroraWidth.mul(0.5), u.auroraWidth.mul(0.2), abs(rel));
-    // Kp 3 is a faint glow on the horizon; Kp 7+ is tall, bright curtains.
-    const gain = smoothstep(2, 8, u.kp).mul(u.auroraBrightness);
+    // Kp's level comes from auroraFor (src/scene/aurora.ts).
+    const gain = u.auroraGain.mul(u.auroraBrightness);
     const inside = side.mul(gain).greaterThan(0).and(elevation.greaterThan(u.auroraBase.sub(0.06)));
 
     If(inside, () => {
-      const reach = float(0.05).add(u.kp.mul(0.022));
+      const reach = u.auroraReach;
       const drift = u.time.mul(0.02);
       let sum: Node<'vec3'> = vec3(0);
       for (let i = 0; i < ribbons; i++) {

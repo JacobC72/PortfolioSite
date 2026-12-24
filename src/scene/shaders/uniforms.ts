@@ -6,6 +6,8 @@
 import { Color, LinearFilter, Matrix3, RepeatWrapping, SRGBColorSpace, Texture, Vector3 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { eqjToWorld, worldToGal, type Mat3 } from '../astro/coords';
+import { moonlight, moonShown, type MoonState } from '../astro/moon';
+import { auroraFor } from '../aurora';
 import type { Look } from '../look';
 
 function setMatrix(u: { value: Matrix3 }, m: Mat3) {
@@ -58,13 +60,43 @@ export function createUniforms(look: Look) {
     starSize: uniform(2),
     twinkle: uniform(0),
     starColour: uniform(1),
-    kp: uniform(0),
+    /** The aurora's level from Kp (auroraFor, set by setAurora): brightness 0–1, and reach in radians. */
+    auroraGain: uniform(0),
+    auroraReach: uniform(0.05),
     /** Bearing of the aurora's centre and its width, radians (set per composition each frame). */
     auroraAzimuth: uniform(0),
     auroraWidth: uniform(1),
     auroraBrightness: uniform(0),
     /** Elevation of the curtains' lower edge, radians. */
     auroraBase: uniform(0),
+    /** Unit world directions to the moon and the sun (set by setMoon). */
+    moonDirection: uniform(new Vector3(0, -1, 0)),
+    sunDirection: uniform(new Vector3(0, -1, 0)),
+    /** How much the moon lights the night now, 0 to 1 (its lit fraction). */
+    moonlight: uniform(0),
+    /** 1 when the moon is drawn, 0 around new moon (moonShown). */
+    moonShown: uniform(0),
+    moonSize: uniform(0.01),
+    moonBrightness: uniform(1),
+    moonEarthshine: uniform(0),
+    moonColour: colorUniform(),
+    moonHalo: uniform(0),
+    moonHaloWidth: uniform(0.1),
+    moonStrength: uniform(1),
+    moonDim: uniform(0),
+    moonSky: uniform(0),
+    moonKey: uniform(0),
+    /** The shooting star in flight (SKY-6): unit world directions to its path's ends (never equal). */
+    meteorStart: uniform(new Vector3(1, 0, 0)),
+    meteorEnd: uniform(new Vector3(0, 0, -1)),
+    /** How far along the path its head is, 0 to 1, and its brightness now (0 when none is flying). */
+    meteorHead: uniform(0),
+    meteorGain: uniform(0),
+    /** Streak width, radians (set each frame from look.meteors.width in pixels). */
+    meteorWidth: uniform(0.001),
+    meteorTail: uniform(0.45),
+    meteorBrightness: uniform(1),
+    meteorColour: colorUniform(),
     lakeBoost: uniform(1),
     ripple: uniform(0),
     sheen: uniform(0),
@@ -106,6 +138,17 @@ export function setSkyTime(u: Uniforms, date: Date): void {
   setMatrix(u.eqjToWorld, eqjToWorld(date));
 }
 
+/**
+ * Places the moon (SKY-3): its direction, the sun's (which shades it), and its light. `m` is the
+ * moon as placed for the frame (composeMoon).
+ */
+export function setMoon(u: Uniforms, m: MoonState): void {
+  u.moonDirection.value.set(...m.direction);
+  u.sunDirection.value.set(...m.sun);
+  u.moonShown.value = moonShown(m.illuminated);
+  u.moonlight.value = moonlight(m) * u.moonShown.value;
+}
+
 export type Uniforms = ReturnType<typeof createUniforms>;
 
 export function applyLook(u: Uniforms, look: Look): void {
@@ -140,8 +183,21 @@ export function applyLook(u: Uniforms, look: Look): void {
   u.starSize.value = look.stars.size;
   u.twinkle.value = look.stars.twinkle;
   u.starColour.value = look.stars.colour;
-  u.kp.value = look.kp;
+  setAurora(u, look.kp);
   u.auroraBrightness.value = look.aurora.brightness;
+  u.moonSize.value = (look.moon.size * Math.PI) / 180;
+  u.moonBrightness.value = look.moon.brightness;
+  u.moonEarthshine.value = look.moon.earthshine;
+  setColor(u.moonColour, look.moon.colour);
+  u.moonHalo.value = look.moon.halo;
+  u.moonHaloWidth.value = (look.moon.haloWidth * Math.PI) / 180;
+  u.moonStrength.value = look.moon.light;
+  u.moonDim.value = look.moon.dim;
+  u.moonSky.value = look.moon.sky;
+  u.moonKey.value = look.moon.key;
+  u.meteorTail.value = look.meteors.tail;
+  u.meteorBrightness.value = look.meteors.brightness;
+  setColor(u.meteorColour, look.meteors.colour);
   u.lakeBoost.value = look.lake.boost;
   u.ripple.value = look.lake.ripple;
   u.sheen.value = look.lake.sheen;
@@ -157,6 +213,13 @@ export function applyLook(u: Uniforms, look: Look): void {
   u.grain.value = look.post.grain;
   u.exposure.value = look.post.exposure;
   u.bloom.value = look.post.bloom;
+}
+
+/** The aurora for a Kp value (SKY-4; the scene eases Kp when the live value arrives). */
+export function setAurora(u: Uniforms, kp: number) {
+  const a = auroraFor(kp);
+  u.auroraGain.value = a.gain;
+  u.auroraReach.value = a.reach;
 }
 
 /** Glaslyn's water level in terrain.json, metres (the mist pools above it). */

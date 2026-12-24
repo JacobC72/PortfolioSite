@@ -1,10 +1,13 @@
 /**
  * The sky dome's colour: a gradient from the zenith to a glow at the horizon, plus the Gaia
- * Milky Way rotated to the sky time (SKY-1) and the aurora (SKY-4). The stars are their own object.
+ * Milky Way rotated to the sky time (SKY-1), the moon and its light (SKY-3) and the aurora (SKY-4).
+ * The stars are their own object.
  */
 import { asin, atan, cameraPosition, dot, exp, float, max, mix, positionWorld, smoothstep, texture, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { aurora } from './aurora';
+import { meteorColor } from './meteor';
+import { moonColor, moonLight } from './moon';
 import type { Uniforms } from './uniforms';
 
 /** Unit view direction from the camera through this fragment of the dome. */
@@ -37,6 +40,10 @@ export function milkyWay(u: Uniforms, direction: Node<'vec3'>) {
 export function skyColor(u: Uniforms, direction: Node<'vec3'> = skyDirection, ribbons = 3) {
   const elevation = max(direction.y, 0).asin();
   const glow = exp(elevation.div(u.glowHeight).negate());
-  const base = mix(u.skyZenith, u.skyHorizon, glow).add(milkyWay(u, direction));
+  // Moonlight (SKY-3) brightens the sky a little and dims the Milky Way, up to the look's cap.
+  const light = moonLight(u);
+  const sky = mix(u.skyZenith, u.skyHorizon, glow).mul(float(1).add(light.mul(u.moonSky)));
+  const band = milkyWay(u, direction).mul(float(1).sub(light.mul(u.moonDim)));
+  const base = sky.add(band).add(moonColor(u, direction)).add(meteorColor(u, direction));
   return ribbons > 0 ? base.add(aurora(u, direction, ribbons)) : base;
 }

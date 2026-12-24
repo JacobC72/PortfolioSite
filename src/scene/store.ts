@@ -2,7 +2,10 @@
  * The scene's shared state: URL parameters, the live look (edited by the tuning panel),
  * the shader uniforms and the loaded data. One instance per page load.
  */
+import { KP_FALLBACK } from './aurora';
+import { initialKp } from './kp';
 import { LOOK, type Look } from './look';
+import { meteorMode } from './meteors';
 import { parseSceneParams, type SceneParams } from './params';
 import { applyLook, createUniforms, type Uniforms } from './shaders/uniforms';
 import type { Texture } from 'three/webgpu';
@@ -13,8 +16,12 @@ export interface SceneStore {
   params: SceneParams;
   look: Look;
   uniforms: Uniforms;
+  /** True when the live Kp should be fetched (a live visit with no ?kp=; SKY-4). */
+  fetchKp: boolean;
   /** True when animation time must not advance (deterministic mode or reduced motion). */
   frozen: boolean;
+  /** Shooting stars (SKY-6): coming live, one fixed in place (`?meteor=`), or none. */
+  meteors: ReturnType<typeof meteorMode>;
   /** Call after editing `look`, so the uniforms follow. */
   update: () => void;
   /** Frame statistics for the ?perf readout. */
@@ -37,14 +44,17 @@ export class SceneStats {
 export function createStore(search: string, reducedMotion: boolean): SceneStore {
   const params = parseSceneParams(search);
   const look = structuredClone(LOOK);
-  if (params.kp !== null) look.kp = params.kp;
+  const kp = initialKp(params, LOOK.kp, KP_FALLBACK);
+  look.kp = kp.kp;
   if (import.meta.env.DEV) applyDevOverrides(look, new URLSearchParams(search));
   const uniforms = createUniforms(look);
   return {
     params,
     look,
     uniforms,
+    fetchKp: kp.fetch,
     frozen: params.deterministic || reducedMotion,
+    meteors: meteorMode({ deterministic: params.deterministic, fixed: params.meteor, reducedMotion }),
     update: () => applyLook(uniforms, look),
     stats: new SceneStats(),
   };

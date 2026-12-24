@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { activitySchema, hobbySchema, learningSchema, pathSchema, projectSchema, researchSchema, siteSchema } from '../src/content/schemas';
+import { MOON_PHASES } from '../src/scene/astro/moon';
 
 const research = {
   title: 'Formality bias in AI detectors',
@@ -134,6 +135,13 @@ describe('site schema', () => {
         forming: 'f',
       },
       navLabel: 'n',
+      readout: {
+        place: 'p',
+        coordinates: 'c',
+        moon: 'moon: {phase}',
+        kp: 'Kp {kp}',
+        phases: Object.fromEntries(MOON_PHASES.map((p) => [p, p])),
+      },
     },
     panel: {
       close: 'Close',
@@ -154,6 +162,21 @@ describe('site schema', () => {
     expect(siteSchema.safeParse(site).success).toBe(true);
     expect(siteSchema.safeParse({ ...site, sky: { ...site.sky, navLabel: '' } }).success).toBe(false);
     expect(siteSchema.safeParse({ ...site, sky: { key: site.sky.key } }).success).toBe(false);
+  });
+
+  it('requires the readout copy (SKY-5): its slots, and a name for every moon phase the scene reports', () => {
+    const readout = site.sky.readout;
+    const withReadout = (r: unknown) => siteSchema.safeParse({ ...site, sky: { ...site.sky, readout: r } }).success;
+    expect(withReadout(readout)).toBe(true);
+    expect(withReadout({ ...readout, place: '' })).toBe(false);
+    expect(withReadout({ ...readout, coordinates: '' })).toBe(false);
+    expect(withReadout({ ...readout, moon: 'the moon' })).toBe(false);
+    expect(withReadout({ ...readout, kp: 'Kp' })).toBe(false);
+    const { full: _full, ...noFull } = readout.phases;
+    expect(withReadout({ ...readout, phases: noFull })).toBe(false);
+    // The schema's phase keys are exactly the scene's (src/scene/astro/moon.ts).
+    const keys = Object.keys((siteSchema.shape.sky.shape.readout.shape.phases as { shape: object }).shape);
+    expect(keys.sort()).toEqual([...MOON_PHASES].sort());
   });
 
   it('requires the panel copy: close and link labels (SN-3, SN-4)', () => {

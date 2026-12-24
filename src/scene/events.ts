@@ -7,3 +7,5 @@
 export const SCENE_READY = 'scene:ready';
 /** Neither WebGPU nor WebGL 2 could start: the poster stays. */
 export const SCENE_FAILED = 'scene:failed';
+/** The moon or Kp in `window.__view` changed: the readout (SKY-5) redraws. */
+export const SKY_STATE = 'sky:state';

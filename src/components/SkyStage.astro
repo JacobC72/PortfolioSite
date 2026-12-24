@@ -23,6 +23,7 @@ import ExplainerFrame from './explainers/ExplainerFrame.astro';
 import SkyKey from './SkyKey.astro';
 import SkyLayer from './SkyLayer.astro';
 import SkyNav from './SkyNav.astro';
+import SkyReadout from './SkyReadout.astro';
 
 interface Props {
   site: Site;
@@ -83,6 +84,7 @@ void ExplainerFrame;
     <!-- SW-1: first in tab order, and always visible: the plain view and the menu. -->
     <CornerMenu site={site} />
 
+    <SkyReadout site={site} />
     <SkyLayer />
     <SkyKey site={site} />
     <Signpost site={site} main={start === 'ground'} />
