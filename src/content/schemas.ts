@@ -79,8 +79,8 @@ export const projectSchema = star.extend({
   demo: demo.optional(),
 });
 
-/** A hobby (Hiking, Running, Cycling, Swimming, Spanish): a star of its own, undated. Its stats
- * and past activities come in phase 6. */
+/** A hobby (Hiking, Running, Cycling, Swimming, Spanish): a star of its own, undated. Its figures
+ * are in hobby-stats.json and its featured activities in activities/ (BW-1). */
 export const hobbySchema = star.omit({ date: true, end: true }).extend({
   constellation: z.literal('hobbies'),
 });
@@ -93,15 +93,38 @@ export const learningSchema = star.extend({
   highlights: z.array(z.string().min(1)).default([]),
 });
 
-/** One hike, run, ride or swim, inside a hobby (shown on the Hobbies page in phase 6, not a star). */
+/** One hobby's totals over some period (BW-1). */
+const hobbyTotals = z.object({
+  count: z.number().int().positive(),
+  distanceKm: z.number().nonnegative(),
+  longestKm: z.number().nonnegative(),
+  climbM: z.number().nonnegative(),
+  hours: z.number().nonnegative(),
+});
+
+/** src/content/hobby-stats.json, written by `npm run data:hobbies -- --write` (BW-1): totals by
+ * hobby id, all-time and per year. A hobby with no figures (Spanish) is left out. */
+export const hobbyStatsSchema = z.object({
+  /** The month of the latest activity counted. */
+  asOf: yearMonth,
+  hobbies: z.record(z.string(), hobbyTotals),
+  years: z.record(z.string().regex(/^\d{4}$/), z.record(z.string(), hobbyTotals)),
+});
+
+/** One featured hike, run, ride or swim, inside a hobby: a page of its own, not a star (BW-2). */
 export const activitySchema = z.object({
   title: z.string().min(1),
-  summary: z.string().min(1),
+  /** Optional: without one the page is its figures and its trail. */
+  summary: z.string().min(1).optional(),
   /** The hobby's entry id, e.g. "hiking". A content test checks that it exists. */
   hobby: z.string().min(1),
+  /** The month only: the day is never published. */
   date: yearMonth,
-  /** GPX or FIT file name next to the entry; processed at build time (BW-1, phase 6). */
-  track: z.string().regex(/\.(gpx|fit)$/i).optional(),
+  /** Its trail in public/trails/, without ".json". A content test checks that it exists. */
+  trail: z.string().regex(/^[\w-]+$/, 'The name of a file in public/trails/, without .json').optional(),
+  /** How many times taller than life the trail's relief is drawn; its caption says so. Flat ground
+   * (a city run) needs more. */
+  heightScale: z.number().min(1).max(20).default(1.5),
   stats: z
     .object({
       distanceKm: z.number().positive().optional(),
@@ -191,6 +214,12 @@ export const siteSchema = z.object({
     /** The link back to the 3D site. */
     nightView: z.string().min(1),
   }),
+  /** The credit the OS terrain's licence asks for: under each trail, and at the foot of /plain. */
+  credits: z.object({
+    terrain: z.string().includes('OS data').includes('Crown copyright'),
+    /** CC BY-SA asks for the makers, the licence and its link, and that changes are said. */
+    milkyWay: z.object({ text: z.string().includes('ESA/Gaia/DPAC').includes('adapted'), licence: z.string().min(1), url: z.url() }),
+  }),
   /** Text for the 3D scene (the canvas never renders text itself). */
   scene: z.object({
     /** Text alternative for the canvas, read by screen readers. */
@@ -251,6 +280,31 @@ export const siteSchema = z.object({
      * without JavaScript (and in the plain view). */
     explainer: z.object({ label: z.string().min(1), fallback: z.string().min(1) }),
   }),
+  /** The figures on the Hobbies pages (BW-1); the numbers are in hobby-stats.json. */
+  hobbies: z.object({
+    allTime: z.string().min(1),
+    /** When the figures run to; `{month}` is replaced. */
+    asOf: z.string().includes('{month}'),
+    /** The newest year's distance on a hobby's card. */
+    inYear: z.string().includes('{distance}').includes('{year}'),
+    /** The heading over a hobby's activities. */
+    featured: z.string().min(1),
+    distance: z.string().min(1),
+    longest: z.string().min(1),
+    climb: z.string().min(1),
+    time: z.string().min(1),
+    /** What each hobby counts, by hobby id, e.g. "hikes". */
+    count: z.record(z.string(), z.string().min(1)),
+    /** An activity's trail view (BW-2). */
+    trail: z.object({
+      /** The still's text alternative: the activity's title and figures. */
+      alt: z.string().includes('{title}').includes('{figures}'),
+      /** How much taller than life the relief is. */
+      scale: z.string().includes('{scale}'),
+      turnLeft: z.string().min(1),
+      turnRight: z.string().min(1),
+    }),
+  }),
 });
 
 /** One constellation in the content layer of the sky (SN-1, SN-7). */
@@ -268,4 +322,5 @@ export const constellationSchema = z.object({
 });
 
 export type Site = z.infer<typeof siteSchema>;
+export type HobbyStats = z.infer<typeof hobbyStatsSchema>;
 export type Constellation = z.infer<typeof constellationSchema>;

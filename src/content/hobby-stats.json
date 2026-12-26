@@ -1,0 +1,120 @@
+{
+  "asOf": "2026-12",
+  "hobbies": {
+    "hiking": {
+      "count": 7,
+      "distanceKm": 108.7,
+      "longestKm": 34.4,
+      "climbM": 4825,
+      "hours": 25.6
+    },
+    "running": {
+      "count": 91,
+      "distanceKm": 725.4,
+      "longestKm": 22,
+      "climbM": 4352,
+      "hours": 65.3
+    },
+    "cycling": {
+      "count": 42,
+      "distanceKm": 1175.3,
+      "longestKm": 70.3,
+      "climbM": 7034,
+      "hours": 47.3
+    },
+    "swimming": {
+      "count": 12,
+      "distanceKm": 10.8,
+      "longestKm": 1.5,
+      "climbM": 0,
+      "hours": 8.2
+    }
+  },
+  "years": {
+    "2023": {
+      "hiking": {
+        "count": 1,
+        "distanceKm": 13.2,
+        "longestKm": 13.2,
+        "climbM": 707,
+        "hours": 3.8
+      },
+      "running": {
+        "count": 18,
+        "distanceKm": 112.1,
+        "longestKm": 19,
+        "climbM": 937,
+        "hours": 10.1
+      }
+    },
+    "2024": {
+      "running": {
+        "count": 11,
+        "distanceKm": 61.5,
+        "longestKm": 11,
+        "climbM": 339,
+        "hours": 5.4
+      },
+      "cycling": {
+        "count": 6,
+        "distanceKm": 100.4,
+        "longestKm": 22.8,
+        "climbM": 896,
+        "hours": 4.6
+      }
+    },
+    "2025": {
+      "hiking": {
+        "count": 1,
+        "distanceKm": 14.8,
+        "longestKm": 14.8,
+        "climbM": 502,
+        "hours": 3.2
+      },
+      "running": {
+        "count": 12,
+        "distanceKm": 74.5,
+        "longestKm": 14.5,
+        "climbM": 482,
+        "hours": 6.8
+      },
+      "cycling": {
+        "count": 7,
+        "distanceKm": 144.4,
+        "longestKm": 40.1,
+        "climbM": 1049,
+        "hours": 6.3
+      }
+    },
+    "2026": {
+      "hiking": {
+        "count": 5,
+        "distanceKm": 80.7,
+        "longestKm": 34.4,
+        "climbM": 3616,
+        "hours": 18.6
+      },
+      "running": {
+        "count": 50,
+        "distanceKm": 477.2,
+        "longestKm": 22,
+        "climbM": 2594,
+        "hours": 43
+      },
+      "cycling": {
+        "count": 29,
+        "distanceKm": 930.5,
+        "longestKm": 70.3,
+        "climbM": 5089,
+        "hours": 36.4
+      },
+      "swimming": {
+        "count": 12,
+        "distanceKm": 10.8,
+        "longestKm": 1.5,
+        "climbM": 0,
+        "hours": 8.2
+      }
+    }
+  }
+}

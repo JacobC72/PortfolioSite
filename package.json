@@ -24,6 +24,8 @@
     "data:poster": "node scripts/data/poster.mjs",
     "data:og": "node scripts/data/og.mjs",
     "data:sky-sheet": "node scripts/data/sky-sheet.mjs",
+    "data:hobbies": "node scripts/data/hobbies.mjs",
+    "data:trails": "node scripts/data/trails.mjs",
     "data:signpost": "node scripts/data/signpost.mjs",
     "size": "node scripts/bundle-size.mjs",
     "lighthouse": "lhci autorun",
@@ -31,7 +33,7 @@
     "compare:reference": "node scripts/compare-reference.mjs",
     "test:e2e": "playwright test",
     "test:e2e:determinism": "playwright test --grep @determinism",
-    "test:e2e:ci": "playwright test --grep \"@determinism|@landing|@sky|@pages|@live\" --max-failures=1",
+    "test:e2e:ci": "playwright test --grep \"@determinism|@landing|@sky|@pages|@live|@hobbies\" --max-failures=1",
     "ci": "npm run lint && npm run check && npm test && npm run build && npm run test:dist"
   },
   "dependencies": {

@@ -10,18 +10,16 @@
 // Usage: npm run data:terrain
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { unzipSync, strFromU8 } from 'fflate';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { CELL, RAW, readWindow } from './os-terrain.mjs';
 
 const PRODUCT = 'https://api.os.uk/downloads/v1/products/Terrain50/downloads';
 const FORMAT = 'ASCII Grid and GML (Grid)';
-const RAW = 'data/raw/terr50_gagg_gb.zip';
 const OUT = 'public/scene';
 
 // Crop window in OS grid metres (cell corners). The camera stands near SH 635 545 looking
 // west, so the window reaches 19 km west (Nantlle ridge and beyond) and 8 km either side.
 const WINDOW = { east0: 244000, east1: 268000, north0: 346000, north1: 362000 };
-const CELL = 50;
 
 // Lakes: a point inside each, flood-filled across cells at the same flattened level.
 // Grid references: Llydaw SH 631 544, Glaslyn SH 616 546.
@@ -29,19 +27,6 @@ const LAKES = [
   { id: 1, name: 'Llyn Llydaw', east: 263100, north: 354400 },
   { id: 2, name: 'Glaslyn', east: 261600, north: 354600 },
 ];
-
-/** OS 10 km tile names covering the window, e.g. "sh65". */
-function tilesFor(w) {
-  const names = [];
-  for (let e = Math.floor(w.east0 / 10000); e < Math.ceil(w.east1 / 10000); e++) {
-    for (let n = Math.floor(w.north0 / 10000); n < Math.ceil(w.north1 / 10000); n++) {
-      // SH square: easting 200-300 km, northing 300-400 km.
-      if (e < 20 || e > 29 || n < 30 || n > 39) throw new Error('Window leaves the SH square');
-      names.push(`sh${e - 20}${n - 30}`);
-    }
-  }
-  return names;
-}
 
 async function download() {
   if (existsSync(RAW)) return;
@@ -60,57 +45,10 @@ async function download() {
   await writeFile(RAW, bytes);
 }
 
-/** Parses an Esri ASCII grid into { ncols, nrows, x0, y0, cell, values (north row first) }. */
-function parseAsc(text) {
-  const lines = text.split(/\r?\n/);
-  const head = {};
-  let i = 0;
-  for (; i < lines.length; i++) {
-    const m = /^([a-z_]+)\s+(-?[\d.]+)/i.exec(lines[i]);
-    if (!m) break;
-    head[m[1].toLowerCase()] = Number(m[2]);
-  }
-  const values = new Float32Array(head.ncols * head.nrows);
-  let k = 0;
-  for (; i < lines.length && k < values.length; i++) {
-    for (const v of lines[i].trim().split(/\s+/)) if (v) values[k++] = Number(v);
-  }
-  if (k !== values.length) throw new Error(`Grid has ${k} values, expected ${values.length}`);
-  return { ncols: head.ncols, nrows: head.nrows, x0: head.xllcorner, y0: head.yllcorner, cell: head.cellsize, values };
-}
-
 async function main() {
   await download();
-  const tiles = tilesFor(WINDOW);
-  console.log(`Extracting tiles ${tiles.join(', ')}`);
-  const outer = unzipSync(new Uint8Array(await readFile(RAW)), {
-    filter: (f) => tiles.some((t) => f.name.toLowerCase().includes(`/${t}_`)) && f.name.endsWith('.zip'),
-  });
-
-  const cols = (WINDOW.east1 - WINDOW.east0) / CELL;
-  const rows = (WINDOW.north1 - WINDOW.north0) / CELL;
-  const heights = new Float32Array(cols * rows).fill(Number.NaN);
-
-  for (const [name, zipBytes] of Object.entries(outer)) {
-    const inner = unzipSync(zipBytes, { filter: (f) => f.name.toLowerCase().endsWith('.asc') });
-    for (const asc of Object.values(inner)) {
-      const g = parseAsc(strFromU8(asc));
-      if (g.cell !== CELL) throw new Error(`${name}: cell size ${g.cell}, expected ${CELL}`);
-      for (let r = 0; r < g.nrows; r++) {
-        // ASCII grids list the northern row first.
-        const north = g.y0 + (g.nrows - 1 - r) * CELL;
-        const j = (north - WINDOW.north0) / CELL;
-        if (j < 0 || j >= rows) continue;
-        for (let c = 0; c < g.ncols; c++) {
-          const i = (g.x0 + c * CELL - WINDOW.east0) / CELL;
-          if (i < 0 || i >= cols) continue;
-          heights[j * cols + i] = g.values[r * g.ncols + c];
-        }
-      }
-    }
-  }
-  const missing = heights.filter(Number.isNaN).length;
-  if (missing) throw new Error(`${missing} cells missing: a tile was not found in the archive`);
+  const { tiles, cols, rows, heights } = await readWindow(WINDOW);
+  console.log(`Read tiles ${tiles.join(', ')}`);
 
   // Lake masks: flood fill from the seed across 4-neighbours within 0.2 m of its level.
   const mask = new Uint8Array(cols * rows);

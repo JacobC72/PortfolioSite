@@ -237,7 +237,12 @@ test.describe('templates @pages', () => {
   });
 
   test('PG-3: an item page\'s Back opens its section in place, without a reload; Close stays', async ({ page, isMobile }) => {
-    const press = (l: ReturnType<Page['locator']>) => (isMobile ? l.tap() : l.click());
+    // Once the panel has slid in: with software drawing the slide outlasts the tap's aim.
+    const press = async (l: ReturnType<Page['locator']>) => {
+      await l.waitFor();
+      await page.locator('[data-panel]').evaluate((p) => Promise.all(p.getAnimations().map((a) => a.finished)).then(() => undefined));
+      await (isMobile ? l.tap() : l.click());
+    };
     await open(page, '/research/multimodal-rag');
     const back = page.locator('[data-panel="/research/multimodal-rag"] [data-panel-back]');
     await expect(back).toHaveAttribute('href', '/research');
@@ -258,7 +263,32 @@ test.describe('templates @pages', () => {
     await expect(page.locator('[data-panel-back]')).toHaveCount(0);
   });
 
-  test('PG-1: section pages show cards; Path is a timeline; Hobbies a list', async ({ page }) => {
+  test('PG-3: Back and Close stay pinned in a solid bar while the panel scrolls', async ({ page }) => {
+    // Short enough that the panel scrolls at both sizes.
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 640 });
+    await page.goto(`/hobbies/hiking?${QUERY}`);
+    await page.locator('[data-panel]').evaluate((p) => (p.scrollTop = 200));
+    const bar = await page.locator('[data-panel-bar]').evaluate((b) => {
+      const panel = b.closest('[data-panel]') as HTMLElement;
+      const box = b.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return {
+        scrolled: panel.scrollTop,
+        background: getComputedStyle(b).backgroundColor,
+        fromTop: box.top - panel.getBoundingClientRect().top - panel.clientTop,
+        spare: panel.clientWidth - box.width,
+        onTop: hit === b,
+      };
+    });
+    expect(bar.scrolled).toBe(200);
+    // No alpha: nothing scrolling under it shows through.
+    expect(bar.background).toMatch(/^rgb\(/);
+    expect(Math.abs(bar.fromTop)).toBeLessThan(1);
+    expect(Math.abs(bar.spare)).toBeLessThan(1);
+    expect(bar.onTop).toBe(true);
+  });
+
+  test('PG-1: section pages show cards; Path is a timeline', async ({ page }) => {
     await page.goto(`/research?${QUERY}`);
     const cards = page.locator('[data-panel="/research"] [data-entries="cards"] .card');
     await expect(cards).toHaveCount(5);
@@ -275,9 +305,6 @@ test.describe('templates @pages', () => {
     const stops = page.locator('[data-panel="/path"] [data-entries="timeline"] li');
     expect(await stops.count()).toBeGreaterThanOrEqual(6);
     await expect(stops.first().locator('.stop-when')).toBeVisible();
-
-    await page.goto(`/hobbies?${QUERY}`);
-    await expect(page.locator('[data-panel="/hobbies"] [data-entries="list"] li')).toHaveCount(5);
   });
 });
 

@@ -8,21 +8,27 @@
  *   explainer, approach and findings, what's next); links; tags.
  * - Build: the same frame with the demo first, under the title.
  * - Path, Learning, Hobbies: the same frame, with highlights in place of figures.
+ * - A hobby: its figures in groups (all time, this year), then its featured activities as cards.
+ * - An activity: its hobby and month, its figures, its trail, then its body.
  * - A section: its description, then its items as cards (title, one line, context or date, the top
- *   figure, tags, "in progress" for a nebula), as a timeline (Path), or as a list (Hobbies).
+ *   figure, tags, "in progress" for a nebula), or as a timeline (Path).
  * The headings inside a body are the content's own; a content test checks their order.
  */
+import Trail from './Trail.astro';
 import type { PageView } from './panel-view';
 
 interface Props {
   view: PageView;
   titleId: string;
-  /** The title's heading level: 1 in a panel (the page's heading), 3 in the plain view. */
-  level?: 1 | 3;
+  /** The title's heading level: 1 in a panel (the page's heading); in the plain view 3, or 4 for an
+   * activity under its hobby. */
+  level?: 1 | 3 | 4;
 }
 
 const { view: v, titleId, level = 1 } = Astro.props;
-const Title = level === 1 ? 'h1' : 'h3';
+const Title = ({ 1: 'h1', 3: 'h3', 4: 'h4' } as const)[level];
+/** Headings of the parts, one level under the title. */
+const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
 ---
 
 <header>
@@ -67,6 +73,25 @@ const Title = level === 1 ? 'h1' : 'h3';
 }
 
 {
+  v.figureGroups?.map((g) => (
+    <div class="figure-group" data-figures={g.title}>
+      <Part class="part">{g.title}</Part>
+      <dl class="metrics">
+        {g.metrics.map((m) => (
+          <div>
+            <dt>{m.label}</dt>
+            <dd>{m.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  ))
+}
+{v.figuresNote && <p class="figures-note">{v.figuresNote}</p>}
+
+{v.trail && <Trail trail={v.trail} live={level === 1} />}
+
+{
   v.highlights.length > 0 && (
     <ul class="highlights">
       {v.highlights.map((h) => (
@@ -75,6 +100,8 @@ const Title = level === 1 ? 'h1' : 'h3';
     </ul>
   )
 }
+
+{v.entries.length > 0 && v.entriesTitle && <Part class="part entries-title">{v.entriesTitle}</Part>}
 
 {
   v.entries.length > 0 && v.layout === 'cards' && (
@@ -90,13 +117,14 @@ const Title = level === 1 ? 'h1' : 'h3';
             )}
             <span class="entry-title">{e.title}</span>
             {e.forming && <span class="forming-mark">{v.formingLabel}</span>}
-            <span class="entry-summary">{e.summary}</span>
+            {e.summary && <span class="entry-summary">{e.summary}</span>}
             {e.figure && (
               <span class="card-figure">
                 <span class="figure-value">{e.figure.value}</span>
                 <span class="figure-label">{e.figure.label}</span>
               </span>
             )}
+            {e.note && <span class="figure-label">{e.note}</span>}
             {e.tags.length > 0 && (
               <span class="card-tags">
                 {e.tags.map((t) => (
@@ -125,21 +153,6 @@ const Title = level === 1 ? 'h1' : 'h3';
         </li>
       ))}
     </ol>
-  )
-}
-
-{
-  v.entries.length > 0 && (v.layout ?? 'list') === 'list' && (
-    <ul class="entries list" data-entries="list">
-      {v.entries.map((e) => (
-        <li>
-          <a href={e.href}>
-            <span class="entry-title">{e.title}</span>
-            <span class="entry-summary">{e.summary}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -194,6 +207,10 @@ const Title = level === 1 ? 'h1' : 'h3';
     font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.75rem);
   }
 
+  h4.title {
+    font-size: clamp(1.15rem, 1rem + 0.5vw, 1.35rem);
+  }
+
   .summary {
     margin: 0.9rem 0 0;
     font-size: 1.05rem;
@@ -226,6 +243,32 @@ const Title = level === 1 ? 'h1' : 'h3';
     font-size: 0.82rem;
     line-height: 1.4;
     color: var(--ink-quiet);
+  }
+
+  /* A hobby's figures: each group under a small heading, two by two. */
+  .part {
+    margin: 2rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .figure-group .metrics {
+    grid-template-columns: repeat(2, 1fr);
+    margin-top: 0.9rem;
+  }
+
+  .figures-note {
+    margin: 1.25rem 0 0;
+    font-size: 0.82rem;
+    color: var(--ink-quiet);
+  }
+
+  .entries-title + .entries {
+    margin-top: 0.9rem;
   }
 
   .highlights {
@@ -429,17 +472,7 @@ const Title = level === 1 ? 'h1' : 'h3';
     color: var(--ink);
   }
 
-  /* A plain list (Hobbies, until phase 6 adds stats). */
-  .list {
-    border-top: 1px solid rgb(232 236 246 / 0.1);
-  }
-
-  .list a {
-    padding: 0.9rem 0;
-    border-bottom: 1px solid rgb(232 236 246 / 0.1);
-  }
-
-  .body :global(:is(h2, h4)) {
+  .body :global(:is(h2, h4, h5)) {
     margin: 2rem 0 0.5rem;
     font-family: var(--font-display);
     font-size: 1.25rem;
@@ -449,6 +482,12 @@ const Title = level === 1 ? 'h1' : 'h3';
   .body :global(p) {
     margin: 0 0 1rem;
     color: var(--ink-quiet);
+  }
+
+  /* A body that opens with a paragraph, not a heading, needs its own space under the figures. */
+  :is(.metrics, .figures-note, .entries) + .body > :global(p:first-child),
+  :global(.trail) + .body > :global(p:first-child) {
+    margin-top: 1.75rem;
   }
 
   .tags,

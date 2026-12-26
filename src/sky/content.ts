@@ -4,8 +4,8 @@
  * the key, the item routes and the section routes, so a star, its page and its section's list
  * always come from the same list. Astro-only (astro:content); the pure layout is in layout.ts.
  */
-import { getCollection, type CollectionEntry } from 'astro:content';
-import { constellationIds, type Constellation, type ConstellationId } from '../content/schemas';
+import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
+import { constellationIds, type Constellation, type ConstellationId, type HobbyStats } from '../content/schemas';
 import { itemHref, layoutSky, pathEntries, type SkyEntry, type SkyLayout } from './layout';
 
 export type ItemCollection = ConstellationId;
@@ -13,10 +13,17 @@ export type ItemCollection = ConstellationId;
 export type Item =
   | { collection: 'research'; entry: CollectionEntry<'research'> }
   | { collection: 'projects'; entry: CollectionEntry<'projects'> }
-  | { collection: 'hobbies'; entry: CollectionEntry<'hobbies'> }
+  /** A hobby comes with the figures file (BW-1) and its featured activities, newest first. */
+  | { collection: 'hobbies'; entry: CollectionEntry<'hobbies'>; stats: HobbyStats; activities: CollectionEntry<'activities'>[] }
   | { collection: 'learning'; entry: CollectionEntry<'learning'> }
   | { collection: 'writing'; entry: CollectionEntry<'writing'> }
   | { collection: 'path'; entry: CollectionEntry<'path'> };
+
+/** A featured activity and the hobby it belongs to: a page with no star of its own (BW-2). */
+export interface Activity {
+  entry: CollectionEntry<'activities'>;
+  hobby: CollectionEntry<'hobbies'>;
+}
 
 /** A constellation shown in the sky, with its items: what its section page lists. */
 export interface Section {
@@ -50,6 +57,11 @@ export function loadSections(): Promise<Section[]> {
   return cached(readSections, () => sections, (p) => (sections = p));
 }
 
+/** Every featured activity, by hobby. */
+export async function loadActivities(): Promise<Activity[]> {
+  return (await loadItems()).flatMap((i) => (i.collection === 'hobbies' ? i.activities.map((entry) => ({ entry, hobby: i.entry })) : []));
+}
+
 /** An item's title and one-line summary, whatever its collection. */
 export function itemText(item: Item): { title: string; summary: string } {
   if (item.collection === 'path') return { title: item.entry.data.organisation, summary: item.entry.data.role };
@@ -69,7 +81,9 @@ function itemDate(item: Item): string | undefined {
 }
 
 async function readItems(): Promise<Item[]> {
-  const [research, projects, hobbies, learning, writing, path] = await Promise.all([
+  const [statsEntry, activities, research, projects, hobbies, learning, writing, path] = await Promise.all([
+    getEntry('hobbyStats', 'stats'),
+    getCollection('activities'),
     getCollection('research'),
     getCollection('projects'),
     getCollection('hobbies'),
@@ -77,10 +91,18 @@ async function readItems(): Promise<Item[]> {
     getCollection('writing', (e) => !e.data.draft),
     getCollection('path'),
   ]);
+  if (!statsEntry) throw new Error('src/content/hobby-stats.json is missing');
+  const stats = statsEntry.data;
+  activities.sort((a, b) => b.data.date.localeCompare(a.data.date));
   return [
     ...research.map((entry) => ({ collection: 'research' as const, entry })),
     ...projects.map((entry) => ({ collection: 'projects' as const, entry })),
-    ...hobbies.map((entry) => ({ collection: 'hobbies' as const, entry })),
+    ...hobbies.map((entry) => ({
+      collection: 'hobbies' as const,
+      entry,
+      stats,
+      activities: activities.filter((a) => a.data.hobby === entry.id),
+    })),
     ...learning.map((entry) => ({ collection: 'learning' as const, entry })),
     ...writing.map((entry) => ({ collection: 'writing' as const, entry })),
     ...path.map((entry) => ({ collection: 'path' as const, entry })),

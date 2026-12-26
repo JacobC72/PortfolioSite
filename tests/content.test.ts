@@ -1,6 +1,6 @@
 // Validates the real content files against the schemas, plus cross-file rules
 // that a single schema cannot express.
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -10,6 +10,7 @@ import {
   constellationIds,
   constellationSchema,
   hobbySchema,
+  hobbyStatsSchema,
   learningSchema,
   pathSchema,
   projectSchema,
@@ -78,6 +79,31 @@ describe('content files', () => {
     for (const file of files('activities', '.mdx')) {
       const { hobby } = frontMatter(file) as { hobby: string };
       expect(hobbies, `${file} names hobby "${hobby}"`).toContain(hobby);
+    }
+  });
+
+  it('every activity has a published trail, and no figure beyond its hobby\'s totals (BW-1)', () => {
+    const stats = hobbyStatsSchema.parse(JSON.parse(readFileSync(join(CONTENT, 'hobby-stats.json'), 'utf8')));
+    for (const file of files('activities', '.mdx')) {
+      const a = activitySchema.parse(frontMatter(file));
+      expect(existsSync(join(CONTENT, '..', '..', 'public', 'trails', `${a.trail}.json`)), `${file}: trail "${a.trail}"`).toBe(true);
+      for (const ext of ['bin', 'webp']) {
+        expect(existsSync(join(CONTENT, '..', '..', 'public', 'trails', `${a.trail}.${ext}`)), `${a.trail}.${ext} (npm run data:trails)`).toBe(true);
+      }
+      const year = stats.years[a.date.slice(0, 4)]?.[a.hobby];
+      expect(year, `${file}: no ${a.hobby} in ${a.date}`).toBeDefined();
+      expect(a.stats.distanceKm ?? 0, file).toBeLessThanOrEqual(year?.longestKm ?? 0);
+      expect(a.stats.elevationM ?? 0, file).toBeLessThanOrEqual(year?.climbM ?? 0);
+    }
+  });
+
+  it('every hobby with figures exists and has a word for what it counts', () => {
+    const stats = hobbyStatsSchema.parse(JSON.parse(readFileSync(join(CONTENT, 'hobby-stats.json'), 'utf8')));
+    const site = siteSchema.parse(parse(readFileSync(join(CONTENT, 'site.yaml'), 'utf8')));
+    expect(Object.keys(stats.hobbies).sort()).toEqual(['cycling', 'hiking', 'running', 'swimming']);
+    for (const id of Object.keys(stats.hobbies)) {
+      expect(existsSync(join(CONTENT, 'hobbies', `${id}.mdx`)), id).toBe(true);
+      expect(site.hobbies.count, id).toHaveProperty(id);
     }
   });
 

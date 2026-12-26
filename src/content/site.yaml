@@ -29,6 +29,13 @@ plain:
   skip: Skip to the work
   contents: Contents
   nightView: The night view
+# The licence for the terrain (Open Government Licence v3) asks for these words.
+credits:
+  terrain: Contains OS data © Crown copyright and database right 2026
+  milkyWay:
+    text: "Milky Way image, adapted: ESA/Gaia/DPAC; A. Moitinho, A. F. Silva, M. Barros, C. Barata, University of Lisbon; H. Savietto, Fork Research."
+    licence: CC BY-SA 3.0 IGO
+    url: https://creativecommons.org/licenses/by-sa/3.0/igo/
 scene:
   alt: "[Placeholder]"
   unsupported: "[Placeholder]"
@@ -72,3 +79,24 @@ panel:
   explainer:
     label: Explainer
     fallback: This explainer is interactive. Open this page with JavaScript on to try it.
+# The figures on the Hobbies pages (BW-1). The numbers are in hobby-stats.json.
+hobbies:
+  allTime: All time
+  asOf: As of {month}
+  inYear: "{distance} in {year}"
+  featured: Featured
+  distance: distance
+  longest: longest
+  climb: climb
+  time: time
+  count:
+    hiking: hikes
+    running: runs
+    cycling: rides
+    swimming: swims
+  # The trail on an activity's page (BW-2).
+  trail:
+    alt: "The route of {title} over the hills it crosses: {figures}"
+    scale: Heights ×{scale}
+    turnLeft: Turn the trail left
+    turnRight: Turn the trail right

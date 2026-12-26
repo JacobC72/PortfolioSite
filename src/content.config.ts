@@ -6,6 +6,7 @@ import {
   activitySchema,
   constellationSchema,
   hobbySchema,
+  hobbyStatsSchema,
   learningSchema,
   pathSchema,
   projectSchema,
@@ -33,6 +34,11 @@ export const collections = {
   site: defineCollection({
     loader: file('src/content/site.yaml', { parser: (text) => ({ site: parseYaml(text) }) }),
     schema: siteSchema,
+  }),
+  // hobby-stats.json likewise: one entry, id "stats" (written by npm run data:hobbies).
+  hobbyStats: defineCollection({
+    loader: file('src/content/hobby-stats.json', { parser: (text) => ({ stats: JSON.parse(text) as Record<string, unknown> }) }),
+    schema: hobbyStatsSchema,
   }),
   // sky.yaml maps constellation id -> constellation.
   sky: defineCollection({ loader: file('src/content/sky.yaml'), schema: constellationSchema }),

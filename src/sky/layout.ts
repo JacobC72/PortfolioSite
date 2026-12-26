@@ -40,6 +40,12 @@ export function itemHref(collection: string, id: string): string {
   return `/${collection}/${id}`;
 }
 
+/** The URL of a featured activity's page, under its hobby's (BW-2). It has no star: the stage glides
+ * to the page above it, the hobby. */
+export function activityHref(hobby: string, id: string): string {
+  return `${itemHref('hobbies', hobby)}/${id}`;
+}
+
 /** The URL of a section's page, which covers everything in its constellation. */
 export function sectionHref(constellation: string): string {
   return `/${constellation}`;

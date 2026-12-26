@@ -10,7 +10,8 @@ import ItemBody from '../components/ItemBody.astro';
 import ExplainerStatic from '../components/explainers/ExplainerStatic.astro';
 import H3 from '../components/mdx/H3.astro';
 import H4 from '../components/mdx/H4.astro';
-import { contactLinks, itemView } from '../components/panel-view';
+import H5 from '../components/mdx/H5.astro';
+import { activityView, contactLinks, itemView } from '../components/panel-view';
 import Base from '../layouts/Base.astro';
 import { loadSections } from '../sky/content';
 
@@ -23,15 +24,26 @@ const site = siteEntry.data;
 const copy = site.plain;
 const About = (await render(about)).Content;
 
-// Each item with its MDX body (Path stops are YAML, with none).
+// Each item with its MDX body (Path stops are YAML, with none). A hobby's activities follow it in
+// full, so its own list of links to them is left out.
 const rendered = await Promise.all(
   sections.map(async (s) => ({
     section: s,
     items: await Promise.all(
       s.items.map(async (item) => ({
-        item,
+        view: { ...itemView(site, item), entries: [] },
         id: `${item.collection}-${item.entry.id}`,
         Body: item.collection === 'path' ? null : (await render(item.entry)).Content,
+        activities:
+          item.collection === 'hobbies'
+            ? await Promise.all(
+                item.activities.map(async (entry) => ({
+                  view: activityView(site, { entry, hobby: item.entry }),
+                  id: `activity-${entry.id}`,
+                  Body: (await render(entry)).Content,
+                })),
+              )
+            : [],
       })),
     ),
   })),
@@ -88,17 +100,29 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
               {section.label}
             </h2>
             <p class="lead">{section.description}</p>
-            {items.map(({ item, id, Body }) => (
+            {items.map(({ view, id, Body, activities }) => (
               <article id={id} aria-labelledby={`${id}-title`}>
-                <ItemBody view={itemView(site, item)} titleId={`${id}-title`} level={3}>
+                <ItemBody view={view} titleId={`${id}-title`} level={3}>
                   {Body && <Body components={{ h2: H4, Explainer: ExplainerStatic }} />}
                 </ItemBody>
+                {activities.map((a) => (
+                  <article id={a.id} aria-labelledby={`${a.id}-title`}>
+                    <ItemBody view={a.view} titleId={`${a.id}-title`} level={4}>
+                      <a.Body components={{ h2: H5 }} />
+                    </ItemBody>
+                  </article>
+                ))}
               </article>
             ))}
           </section>
         ))
       }
     </main>
+
+    <footer class="credits">
+      <p>{site.credits.terrain}</p>
+      <p>{site.credits.milkyWay.text} <a href={site.credits.milkyWay.url} rel="license">{site.credits.milkyWay.licence}</a></p>
+    </footer>
   </div>
 </Base>
 
@@ -229,6 +253,16 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
     margin-top: 2.5rem;
     padding-top: 2.5rem;
     border-top: 1px solid rgb(232 236 246 / 0.08);
+  }
+
+  .credits {
+    margin-top: 4rem;
+    font-size: 0.8rem;
+    color: var(--ink-quiet);
+  }
+
+  .credits p {
+    margin: 0.5rem 0 0;
   }
 
   /* Printing: dark text on white, no in-page navigation, links spelled out. */

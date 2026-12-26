@@ -1,12 +1,13 @@
 /**
- * What a page shows, whatever it is (an item, a section, About), as plain data: title, meta,
+ * What a page shows, whatever it is (an item, an activity, a section, About), as plain data: title, meta,
  * summary, figures, highlights, a section's entries, tags and links. Shared by the glass panel
  * (Panel.astro) and the plain view (/plain), so both read the same content the same way.
  */
 import type { Site } from '../content/schemas';
 import { PLACEHOLDER } from '../content/schemas';
-import { itemText, type Item, type Section } from '../sky/content';
-import { itemHref } from '../sky/layout';
+import { itemText, type Activity, type Item, type Section } from '../sky/content';
+import { activityHref, itemHref } from '../sky/layout';
+import { formatKm, formatM, hobbyCard, hobbyFigures, type FigureGroup } from './hobby-figures';
 
 /** One item on a section's page (an overview card, a timeline stop or a list row). */
 export interface Entry {
@@ -18,9 +19,24 @@ export interface Entry {
   when?: string | undefined;
   /** The item's first headline figure. */
   figure?: { label: string; value: string } | undefined;
+  /** A line under the figure: a hobby's distance this year. */
+  note?: string | undefined;
   tags: string[];
   /** A nebula: work still in progress. */
   forming: boolean;
+}
+
+/** An activity's trail (BW-2), drawn by Trail.astro. */
+export interface TrailFigure {
+  /** Its files in public/trails/. */
+  name: string;
+  /** Heights are drawn this many times taller than life. */
+  stretch: number;
+  alt: string;
+  scale: string;
+  credit: string;
+  turnLeft: string;
+  turnRight: string;
 }
 
 export interface PageView {
@@ -31,13 +47,19 @@ export interface PageView {
   /** A build's demo, shown first (PG-1): a video with its accessible name, and/or a live link. */
   demo?: { video?: string | undefined; poster?: string | undefined; videoLabel: string; live?: { label: string; href: string } } | undefined;
   metrics: { label: string; value: string }[];
+  /** A hobby's figures in titled groups (all time, this year), and when they run to (BW-1). */
+  figureGroups?: FigureGroup[];
+  figuresNote?: string;
+  trail?: TrailFigure;
   highlights: string[];
   tags: string[];
   links: { label: string; href: string; download?: boolean }[];
-  /** A section's items, and how they are laid out: cards (Research, Personal projects,
-   * Learning), a timeline (Path) or a plain list (Hobbies, until phase 6). */
+  /** A section's items or a hobby's activities, and how they are laid out: cards, or a timeline
+   * (Path). */
   entries: Entry[];
-  layout?: 'cards' | 'timeline' | 'list';
+  layout?: 'cards' | 'timeline';
+  /** A heading over the entries, where the page has more than them (a hobby's activities). */
+  entriesTitle?: string;
   /** The mark on a card for work in progress (the key's nebula name). */
   formingLabel?: string;
 }
@@ -93,10 +115,65 @@ export function itemView(site: Site, i: Item): PageView {
       const d = i.entry.data;
       return { ...base(d, itemDates(site, i)), context: d.context, highlights: d.highlights };
     }
-    case 'hobbies':
+    case 'hobbies': {
+      const figureGroups = hobbyFigures(site.hobbies, i.stats, i.entry.id);
+      return {
+        ...base(i.entry.data),
+        figureGroups,
+        ...(figureGroups.length > 0 ? { figuresNote: site.hobbies.asOf.replace('{month}', formatMonth(i.stats.asOf)) } : {}),
+        entries: i.activities.map((entry) => activityEntry(site, { entry, hobby: i.entry })),
+        layout: 'cards',
+        entriesTitle: site.hobbies.featured,
+      };
+    }
     case 'writing':
       return base(i.entry.data, itemDates(site, i));
   }
+}
+
+/** A featured activity's page (BW-2): its hobby and month, then distance, climb and time. */
+export function activityView(site: Site, a: Activity): PageView {
+  const { title, summary, date, stats, trail, heightScale } = a.entry.data;
+  const copy = site.hobbies;
+  const metrics = [
+    ...(stats.distanceKm === undefined ? [] : [{ label: copy.distance, value: formatKm(stats.distanceKm) }]),
+    ...(stats.elevationM === undefined ? [] : [{ label: copy.climb, value: formatM(stats.elevationM) }]),
+    ...(stats.time === undefined ? [] : [{ label: copy.time, value: stats.time }]),
+  ];
+  const figures = metrics.map((m) => `${m.label} ${m.value}`).join(', ');
+  return {
+    ...empty,
+    title,
+    summary,
+    context: a.hobby.data.title,
+    when: formatMonth(date),
+    metrics,
+    ...(trail === undefined
+      ? {}
+      : {
+          trail: {
+            name: trail,
+            stretch: heightScale,
+            alt: copy.trail.alt.replace('{title}', title).replace('{figures}', figures),
+            scale: copy.trail.scale.replace('{scale}', String(heightScale)),
+            credit: site.credits.terrain,
+            turnLeft: copy.trail.turnLeft,
+            turnRight: copy.trail.turnRight,
+          },
+        }),
+  };
+}
+
+/** An activity page's description for search and shares: its summary, else its hobby, month and figures. */
+export function activityDescription(site: Site, a: Activity): string {
+  const v = activityView(site, a);
+  return v.summary ?? `${v.context}, ${v.when}: ${v.metrics.map((m) => `${m.label} ${m.value}`).join(', ')}`;
+}
+
+/** An activity as a card on its hobby's page. */
+function activityEntry(site: Site, a: Activity): Entry {
+  const v = activityView(site, a);
+  return { title: v.title, summary: a.entry.data.summary ?? '', href: activityHref(a.hobby.id, a.entry.id), when: v.when, figure: v.metrics[0], tags: [], forming: false };
 }
 
 function base(d: { title: string; summary: string; tags: string[] }, when?: string): PageView {
@@ -135,7 +212,8 @@ export function entryOf(site: Site, i: Item): Entry {
   }
   const v = itemView(site, i);
   const d = i.entry.data;
-  return { ...itemText(i), href, context: v.context, when: v.when, figure: v.metrics[0], tags: v.tags.slice(0, 3), forming: d.status === 'forming' };
+  const top = i.collection === 'hobbies' ? hobbyCard(site.hobbies, i.stats, i.entry.id) : { figure: v.metrics[0] };
+  return { ...itemText(i), href, context: v.context, when: v.when, ...top, tags: v.tags.slice(0, 3), forming: d.status === 'forming' };
 }
 
 export function sectionView(site: Site, s: Section): PageView {
@@ -144,7 +222,7 @@ export function sectionView(site: Site, s: Section): PageView {
     title: s.label,
     summary: s.description,
     entries: s.items.map((i) => entryOf(site, i)),
-    layout: s.id === 'path' ? 'timeline' : s.id === 'hobbies' ? 'list' : 'cards',
+    layout: s.id === 'path' ? 'timeline' : 'cards',
     formingLabel: site.sky.key.forming,
   };
 }

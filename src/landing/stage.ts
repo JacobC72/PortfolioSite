@@ -13,6 +13,7 @@ import { initSky } from '../sky/interact';
 import { Glide } from '../sky/glide';
 import { cleanPath, GROUND, route, startRoute, type Effect, type RouteEvent } from '../sky/router';
 import { getView } from '../scene/view';
+import { mountTrail } from '../trails/mount';
 
 const root = document.querySelector<HTMLElement>('[data-landing]');
 if (root) {
@@ -43,15 +44,26 @@ function initStage(root: HTMLElement): void {
   const sky = initSky(root, (href) => dispatch({ type: 'open', href }));
   const uvOf = (href: string) => sky?.uvOf(href) ?? null;
   // Pages that open as a panel over the sky: every star and section, plus pages with no star
-  // (About), listed on the stage.
+  // (About, featured activities), listed on the stage.
   const starless = new Set((root.dataset.panels ?? '').split(' ').filter(Boolean));
   const isPage = (href: string) => uvOf(href) !== null || starless.has(href);
+  /** The page whose star stands for this one: itself, or for an activity its hobby (the page above
+   * it); null for About. */
+  const starFor = (href: string): string | null => {
+    if (uvOf(href)) return href;
+    const above = href.slice(0, href.lastIndexOf('/'));
+    return uvOf(above) ? above : null;
+  };
+  const focusOf = (href: string) => {
+    const star = starFor(href);
+    return star === null ? null : uvOf(star);
+  };
   const menu = initMenu(root);
 
   // A direct visit to an item or section starts flown in to its star, with its panel open.
   const firstPanel = root.querySelector<HTMLElement>('[data-panel]');
   const firstOpen = firstPanel?.dataset.panel ?? null;
-  const firstUv = firstOpen ? uvOf(firstOpen) : null;
+  const firstUv = firstOpen ? focusOf(firstOpen) : null;
   const glide = new Glide(reduced, firstUv ? { u: firstUv[0], v: firstUv[1], zoom: 1 } : undefined);
   view.focus = glide.focus;
   let state = startRoute(cleanPath(location.pathname), firstOpen, start === 'ground' ? 'ground' : 'sky');
@@ -59,6 +71,8 @@ function initStage(root: HTMLElement): void {
   /** Panels by URL: the one built into the page, and each one fetched since. */
   const panels = new Map<string, Promise<LoadedPanel | null>>();
   if (firstPanel && firstOpen) panels.set(firstOpen, Promise.resolve({ panel: firstPanel.cloneNode(true) as HTMLElement, title: document.title }));
+  /** Stops the trail view of the panel on show (BW-2), if it has one. */
+  let stopTrail = firstPanel ? mountTrail(firstPanel, reduced) : () => undefined;
   /** Bumped on every show and hide, so a slow fetch can't put back a panel already left. */
   let showing = 0;
 
@@ -184,7 +198,7 @@ function initStage(root: HTMLElement): void {
   /** SN-3: glide to the star, and swap its panel in (fetched from its page); focus moves into it. */
   function showPanel(href: string): void {
     sky?.hideLabel();
-    const uv = uvOf(href);
+    const uv = focusOf(href);
     // A page with no star (About) opens over the whole sky.
     if (uv) glide.to({ u: uv[0], v: uv[1], zoom: 1 });
     else glide.home();
@@ -199,8 +213,10 @@ function initStage(root: HTMLElement): void {
         return;
       }
       const panel = document.importNode(got.panel, true);
+      stopTrail();
       root.querySelector('[data-panel]')?.remove();
       root.append(panel);
+      stopTrail = mountTrail(panel, reduced);
       wakeScripts(panel);
       document.title = got.title;
       panel.focus({ preventScroll: true });
@@ -212,10 +228,12 @@ function initStage(root: HTMLElement): void {
     showing++;
     const panel = root.querySelector<HTMLElement>('[data-panel]');
     const hadFocus = panel?.contains(document.activeElement) ?? false;
+    stopTrail();
     panel?.remove();
     glide.home();
     kick();
-    const link = href ? nav?.querySelector<HTMLElement>(`[data-nav="${CSS.escape(href)}"]`) : null;
+    const star = href ? starFor(href) : null;
+    const link = star ? nav?.querySelector<HTMLElement>(`[data-nav="${CSS.escape(star)}"]`) : null;
     if (link && !nav?.inert) link.focus({ preventScroll: true });
     else if (hadFocus) downButton?.focus({ preventScroll: true });
   }

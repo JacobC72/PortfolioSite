@@ -96,6 +96,20 @@ describe('the built site', () => {
     expect(page?.title).toMatch(/^.+ · Academic\/Research Projects · Jacob Crossley$/);
   });
 
+  it('gives each featured activity a page under its hobby, titled with it (BW-2)', () => {
+    const activities = indexed.filter((p) => /^hobbies\/[^/]+\/[^/]+\.html$/.test(p.file));
+    expect(activities.map((p) => p.file).sort()).toEqual([
+      'hobbies/hiking/lake-district.html',
+      'hobbies/hiking/mam-tor.html',
+      'hobbies/hiking/moel-siabod-snowdon.html',
+      'hobbies/running/london-20k.html',
+    ]);
+    expect(activities.find((p) => p.file.endsWith('mam-tor.html'))?.title).toBe('Mam Tor · Hiking · Jacob Crossley');
+    // A stale content cache once built these without the heightScale default (fix: astro build --force).
+    for (const p of activities) expect(p.html, p.file).toMatch(/data-stretch="[\d.]+"[\s\S]*Heights ×[\d.]+</);
+    for (const p of activities) expect(meta(p.html, 'og:image'), p.file).toBe(SITE + ogImage('hobbies'));
+  });
+
   it('gives every page an Open Graph card whose image exists', () => {
     const images = new Set<string>();
     for (const p of indexed) {

@@ -9,7 +9,7 @@ const PORT = 4322;
 // CI draws the scene in software at a few frames a second: give every test three times as long,
 // and one retry, so a slow run is reported as flaky rather than failing. A real break fails twice.
 const CI = !!process.env.CI;
-const SLOW = CI ? 3 : 1;
+const SLOW = CI || process.env.SWIFTSHADER ? 3 : 1;
 // On Windows, ANGLE's D3D11 path uses the real GPU; elsewhere Chromium's default (SwiftShader in CI).
 // SWIFTSHADER=1 forces the software renderer locally, to reproduce CI.
 const args = process.env.SWIFTSHADER

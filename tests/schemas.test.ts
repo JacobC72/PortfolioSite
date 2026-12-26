@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activitySchema, hobbySchema, learningSchema, pathSchema, projectSchema, researchSchema, siteSchema } from '../src/content/schemas';
+import { activitySchema, hobbySchema, hobbyStatsSchema, learningSchema, pathSchema, projectSchema, researchSchema, siteSchema } from '../src/content/schemas';
 import { MOON_PHASES } from '../src/scene/astro/moon';
 
 const research = {
@@ -110,9 +110,23 @@ describe('hobby, learning and activity schemas', () => {
 
   it('requires an activity to name its hobby', () => {
     const activity = { title: 't', summary: 's', hobby: 'hiking', date: '2026-01' };
+    // The words are optional.
+    expect(activitySchema.safeParse({ ...activity, summary: undefined }).success).toBe(true);
     expect(activitySchema.safeParse(activity).success).toBe(true);
     expect(activitySchema.safeParse({ ...activity, hobby: '' }).success).toBe(false);
-    expect(activitySchema.safeParse({ ...activity, track: 'route.kml' }).success).toBe(false);
+    // The day is never published, and a trail is a bare name in public/trails/.
+    expect(activitySchema.safeParse({ ...activity, date: '2026-01-05' }).success).toBe(false);
+    expect(activitySchema.safeParse({ ...activity, trail: 'mam-tor' }).success).toBe(true);
+    expect(activitySchema.safeParse({ ...activity, trail: '../raw/route.gpx' }).success).toBe(false);
+  });
+
+  it('takes totals by hobby, all-time and per year (BW-1)', () => {
+    const hiking = { count: 7, distanceKm: 108.7, longestKm: 34.4, climbM: 4825, hours: 25.6 };
+    const stats = { asOf: '2026-12', hobbies: { hiking }, years: { '2026': { hiking } } };
+    expect(hobbyStatsSchema.safeParse(stats).success).toBe(true);
+    expect(hobbyStatsSchema.safeParse({ ...stats, asOf: 'December' }).success).toBe(false);
+    expect(hobbyStatsSchema.safeParse({ ...stats, years: { latest: { hiking } } }).success).toBe(false);
+    expect(hobbyStatsSchema.safeParse({ ...stats, hobbies: { hiking: { ...hiking, count: 0 } } }).success).toBe(false);
   });
 });
 
@@ -151,7 +165,42 @@ describe('site schema', () => {
       demo: { video: 'v', live: 'l' },
       explainer: { label: 'l', fallback: 'f' },
     },
+    hobbies: {
+      allTime: 'a',
+      asOf: 'to {month}',
+      inYear: '{distance} in {year}',
+      featured: 'f',
+      distance: 'd',
+      longest: 'l',
+      climb: 'c',
+      time: 't',
+      count: { hiking: 'hikes' },
+      trail: { alt: '{title}: {figures}', scale: 'x{scale}', turnLeft: 'l', turnRight: 'r' },
+    },
+    credits: {
+      terrain: 'Contains OS data © Crown copyright',
+      milkyWay: { text: 'Milky Way, adapted: ESA/Gaia/DPAC', licence: 'CC BY-SA 3.0 IGO', url: 'https://creativecommons.org/licenses/by-sa/3.0/igo/' },
+    },
   };
+
+  it('requires the trail copy with its slots, and the terrain credit (BW-2)', () => {
+    const withTrail = (t: object) => siteSchema.safeParse({ ...site, hobbies: { ...site.hobbies, trail: { ...site.hobbies.trail, ...t } } }).success;
+    expect(withTrail({})).toBe(true);
+    expect(withTrail({ alt: 'A trail' })).toBe(false);
+    expect(withTrail({ scale: 'Taller' })).toBe(false);
+    expect(withTrail({ turnLeft: '' })).toBe(false);
+    expect(siteSchema.safeParse({ ...site, credits: { ...site.credits, terrain: 'A map' } }).success).toBe(false);
+    const { licence: _, ...unlicensed } = site.credits.milkyWay;
+    expect(siteSchema.safeParse({ ...site, credits: { ...site.credits, milkyWay: unlicensed } }).success).toBe(false);
+  });
+
+  it('requires the hobby figures copy, with its slots (BW-1)', () => {
+    const withHobbies = (h: object) => siteSchema.safeParse({ ...site, hobbies: { ...site.hobbies, ...h } }).success;
+    expect(withHobbies({})).toBe(true);
+    expect(withHobbies({ asOf: 'to date' })).toBe(false);
+    expect(withHobbies({ inYear: '{distance} this year' })).toBe(false);
+    expect(withHobbies({ count: { hiking: '' } })).toBe(false);
+  });
 
   it('requires the key title and the nebula name (SN-6)', () => {
     expect(siteSchema.safeParse({ ...site, sky: { ...site.sky, key: { ...site.sky.key, title: '' } } }).success).toBe(false);

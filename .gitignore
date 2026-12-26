@@ -13,6 +13,14 @@ dist/
 # Raw downloads for the data scripts (scripts/data); only derived files in public/scene are committed.
 data/raw/
 
+# Raw activity files hold exact places, times and heart rate: never committed, wherever they are.
+*.gpx
+*.fit
+*.tcx
+*.gpx.gz
+*.fit.gz
+*.tcx.gz
+
 # Playwright output (baselines live in tests/e2e/*-snapshots and are committed).
 test-results/
 playwright-report/

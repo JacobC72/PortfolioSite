@@ -1,0 +1,41 @@
+---
+/**
+ * One static page per featured activity (BW-2): /hobbies/<hobby>/<activity>. The sky stage with the
+ * activity's panel open, at its hobby's star; Back goes to the hobby. Reads with JavaScript off.
+ */
+import type { GetStaticPaths } from 'astro';
+import { getEntry, render } from 'astro:content';
+import Panel from '../../../components/Panel.astro';
+import { activityDescription } from '../../../components/panel-view';
+import SkyStage from '../../../components/SkyStage.astro';
+import { loadActivities, type Activity } from '../../../sky/content';
+
+export const getStaticPaths = (async () => {
+  const activities = await loadActivities();
+  return activities.map((activity) => ({ params: { hobby: activity.hobby.id, activity: activity.entry.id }, props: { activity } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  activity: Activity;
+}
+
+const { activity } = Astro.props;
+const entry = await getEntry('site', 'site');
+if (!entry) throw new Error('src/content/site.yaml is missing');
+const site = entry.data;
+const { title } = activity.entry.data;
+const { Content } = await render(activity.entry);
+---
+
+<SkyStage
+  site={site}
+  title={[title, activity.hobby.data.title, site.name].join(' · ')}
+  description={activityDescription(site, activity)}
+  start="item"
+  og="hobbies"
+  type="article"
+>
+  <Panel site={site} activity={activity}>
+    <Content />
+  </Panel>
+</SkyStage>

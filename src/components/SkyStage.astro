@@ -7,7 +7,8 @@
  *
  * `start` says where the view begins; `data-view` is set to match in the HTML, so the sky layer
  * shows before (and without) JavaScript. The panel, if any, comes in through the slot.
- * `data-panels` lists the pages with no star that also open as a panel in place (About).
+ * `data-panels` lists the pages with no star that also open as a panel in place (About, and the
+ * featured activities, which open at their hobby's star).
  */
 import type { Site } from '../content/schemas';
 import Base from '../layouts/Base.astro';
@@ -24,6 +25,8 @@ import SkyKey from './SkyKey.astro';
 import SkyLayer from './SkyLayer.astro';
 import SkyNav from './SkyNav.astro';
 import SkyReadout from './SkyReadout.astro';
+import { loadActivities } from '../sky/content';
+import { activityHref } from '../sky/layout';
 
 interface Props {
   site: Site;
@@ -42,6 +45,7 @@ const view = start === 'ground' ? 'ground' : 'sky';
 // The still under the live canvas: the ground, or the sky already looked up to (so a direct visit
 // to /sky or an item never flashes the ground).
 const poster = view === 'ground' ? '/poster/' : '/poster/sky-';
+const starless = ['/about', ...(await loadActivities()).map((a) => activityHref(a.hobby.id, a.entry.id))];
 // Never rendered; the references keep their styles in this page's bundle.
 void Panel;
 void ExplainerFrame;
@@ -55,7 +59,7 @@ void ExplainerFrame;
     data-scene="poster"
     data-start={start}
     data-view={view}
-    data-panels="/about"
+    data-panels={starless.join(' ')}
     data-title-ground={site.name}
     data-title-sky={site.skyPage.title}
     style={`--lift:${view === 'sky' ? 1 : 0}`}
