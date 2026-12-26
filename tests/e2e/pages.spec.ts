@@ -267,7 +267,8 @@ test.describe('templates @pages', () => {
     // Short enough that the panel scrolls at both sizes.
     await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 640 });
     await page.goto(`/hobbies/hiking?${QUERY}`);
-    await page.locator('[data-panel]').evaluate((p) => (p.scrollTop = 200));
+    // Slid in first: elementFromPoint finds nothing while the panel is still off the screen.
+    await page.locator('[data-panel]').evaluate((p) => Promise.all(p.getAnimations().map((a) => a.finished)).then(() => (p.scrollTop = 200)));
     const bar = await page.locator('[data-panel-bar]').evaluate((b) => {
       const panel = b.closest('[data-panel]') as HTMLElement;
       const box = b.getBoundingClientRect();
