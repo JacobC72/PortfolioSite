@@ -23,6 +23,8 @@ const COMPOSITION_RANGES: Record<keyof Composition, Range> = {
   auroraAzimuth: { min: 120, max: 400, step: 1 },
   auroraWidth: { min: 10, max: 180, step: 1 },
   auroraBase: { min: -5, max: 30, step: 0.25 },
+  moonAltitude: { min: 0, max: 60, step: 0.5 },
+  moonBearing: { min: 150, max: 320, step: 0.5 },
   skyPitch: { min: 20, max: 90, step: 0.5 },
   focusX: { min: 0, max: 1, step: 0.01 },
   focusY: { min: 0, max: 1, step: 0.01 },
@@ -33,10 +35,6 @@ const COMPOSITION_RANGES: Record<keyof Composition, Range> = {
 
 const RANGES: Record<string, Range> = {
   kp: { min: 0, max: 9, step: 0.1 },
-  exaggeration: { min: 0.5, max: 2.5, step: 0.01 },
-  hazeDensity: { min: 0, max: 1, step: 0.005 },
-  layering: { min: 0, max: 1, step: 0.01 },
-  skylight: { min: 0, max: 2, step: 0.01 },
   glowHeight: { min: 1, max: 60, step: 0.5 },
   reflectivity: { min: 0, max: 1, step: 0.01 },
   exposure: { min: 0, max: 10, step: 0.05 },
@@ -51,8 +49,6 @@ const RANGES: Record<string, Range> = {
   ripple: { min: 0, max: 0.02, step: 0.0005 },
   sheen: { min: 0, max: 1, step: 0.01 },
   key: { min: 0, max: 2, step: 0.01 },
-  keyAzimuth: { min: 0, max: 360, step: 1 },
-  keyElevation: { min: 0, max: 90, step: 1 },
   ribbons: { min: 0, max: 4, step: 1 },
   level: { min: -20, max: 200, step: 1 },
   thickness: { min: 5, max: 300, step: 1 },
@@ -104,7 +100,7 @@ export default function TuningPanel({ store }: { store: SceneStore }) {
     Stars: folder(inputsFor(look.stars, RANGES, store.update)),
     Landscape: folder(inputsFor(look.landscape, COMPOSITION_RANGES, store.update, 'L '), { collapsed: true }),
     Portrait: folder(inputsFor(look.portrait, COMPOSITION_RANGES, store.update, 'P '), { collapsed: true }),
-    Terrain: folder(inputsFor(look.terrain, RANGES, store.update), { collapsed: true }),
+    Ground: folder(inputsFor(look.ground, { ...RANGES, exposure: { min: 0, max: 0.5, step: 0.005 } }, store.update), { collapsed: true }),
     Lake: folder(inputsFor(look.lake, RANGES, store.update, 'W '), { collapsed: true }),
     // "ribbons" takes effect on reload (it changes the shader).
     Aurora: folder(inputsFor(look.aurora, RANGES, store.update, 'A '), { collapsed: true }),
@@ -112,8 +108,6 @@ export default function TuningPanel({ store }: { store: SceneStore }) {
       inputsFor(
         look.moon,
         {
-          altitude: { min: 0, max: 60, step: 0.5 },
-          bearing: { min: 150, max: 320, step: 0.5 },
           size: { min: 0.1, max: 3, step: 0.05 },
           brightness: { min: 0, max: 8, step: 0.05 },
           earthshine: { min: 0, max: 0.3, step: 0.005 },

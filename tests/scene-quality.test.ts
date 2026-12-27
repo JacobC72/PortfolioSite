@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterProbe, initialTier, median, pixelRatio, targetFps } from '../src/scene/quality';
+import { afterProbe, initialTier, isBuiltInIntel, median, pixelRatio, targetFps } from '../src/scene/quality';
 
 describe('quality tiers', () => {
   it('starts phones at medium (low if weak) and capable laptops at high', () => {
@@ -7,6 +7,13 @@ describe('quality tiers', () => {
     expect(initialTier({ webgpu: false, shortSide: 390, memory: 4, cores: 8 })).toBe('low');
     expect(initialTier({ webgpu: true, shortSide: 900, memory: 16, cores: 12 })).toBe('high');
     expect(initialTier({ webgpu: false, shortSide: 900, cores: 4 })).toBe('medium');
+  });
+
+  it('knows graphics built into an Intel processor from a separate card', () => {
+    expect(isBuiltInIntel({ vendor: 'intel', architecture: 'gen-9' })).toBe(true);
+    expect(isBuiltInIntel({ vendor: 'intel', architecture: 'xe-2hpg' })).toBe(false);
+    expect(isBuiltInIntel({ vendor: 'nvidia', architecture: 'turing' })).toBe(false);
+    expect(isBuiltInIntel(undefined)).toBe(false);
   });
 
   it('targets 55 fps on laptops and 28 on phones', () => {

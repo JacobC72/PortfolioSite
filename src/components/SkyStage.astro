@@ -69,7 +69,7 @@ void ExplainerFrame;
         <source media="(orientation: portrait)" type="image/avif" srcset={`${poster}portrait.avif`} />
         <source media="(orientation: portrait)" type="image/webp" srcset={`${poster}portrait.webp`} />
         <source type="image/avif" srcset={`${poster}landscape.avif`} />
-        <img src={`${poster}landscape.webp`} alt="" fetchpriority="high" decoding="async" />
+        <img src={`${poster}landscape.webp`} alt="" fetchpriority="high" decoding="sync" />
       </picture>
       <div class="live" data-live>
         {
@@ -126,7 +126,9 @@ void ExplainerFrame;
   .landing {
     position: fixed;
     inset: 0;
-    overflow: hidden;
+    /* clip, not hidden: a hidden box still scrolls when something off its edge (a name, a star) is
+       focused or scrolled to, which shifted the whole stage. */
+    overflow: clip;
     background: var(--night);
     container-type: size;
     /* Vertical swipes drive the view (LU-1), so the browser must not pan; pinch zoom still works. */

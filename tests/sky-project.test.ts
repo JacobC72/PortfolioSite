@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { mapPoint, quadTransform, unmapPoint } from '../src/sky/project';
+import { LOOK } from '../src/scene/look';
+import { rotate, toCamera, toWorld, turnTo, type Vec } from '../src/sky/focus';
+import { mapPoint, mapSky, mapSkyLine, quadTransform, skyMap, unmapPoint } from '../src/sky/project';
 
 /** The sky region at rest: exactly the screen. */
 const screen = [0, 0, 1440, 0, 1440, 900, 0, 900];
@@ -51,5 +53,37 @@ describe('sky projection (SN-2: the constellations follow the camera)', () => {
     const [ex, ey] = mapPoint(tilted, px / 1440, py / 900);
     expect(x).toBeCloseTo(ex, 6);
     expect(y).toBeCloseTo(ey, 6);
+  });
+});
+
+describe('the sky map while flown in to a star (SN-3)', () => {
+  const { landscape: c, focus } = LOOK;
+  /** The map with the camera turned to (u, v), as Scene.tsx reports it. */
+  function flownTo(u: number, v: number, aspect: number) {
+    const rest = { yaw: c.yaw, pitch: c.skyPitch, fov: c.fov };
+    const turn = turnTo(rest, aspect, u, v, c.focusX, c.focusY, focus.fovScale);
+    const h = Math.tan((c.fov * Math.PI) / 360);
+    const corner = (x: number, y: number): Vec =>
+      toCamera(rotate(toWorld([x * h * aspect, y * h, -1], c.yaw, c.skyPitch), turn.axis, -turn.angle), c.yaw, c.skyPitch);
+    const scale = 1 / Math.tan((turn.fov * Math.PI) / 360);
+    return skyMap(corner(-1, 1), corner(1, 1), corner(-1, -1), scale / aspect, scale, 900 * aspect, 900);
+  }
+
+  it('puts the star on the focus point, even at the far edge where a corner is behind the camera', () => {
+    for (const aspect of [1.6, 1.78, 2.33])
+      for (const [u, v] of [[0.9, 0.925], [0.95, 0.95], [0.5, 0.5], [0.05, 0.05]] as const) {
+        const at = mapSky(flownTo(u, v, aspect), u, v);
+        expect(at?.[0], `${u} ${v} ${aspect}`).toBeCloseTo(c.focusX * 900 * aspect, 4);
+        expect(at?.[1]).toBeCloseTo(c.focusY * 900, 4);
+      }
+  });
+
+  it('leaves out points behind the camera and cuts lines there', () => {
+    const map = flownTo(0.95, 0.95, 2.33);
+    expect(mapSky(map, 0, 0)).toBeNull();
+    const line = mapSkyLine(map, 0.95, 0.95, 0, 0);
+    expect(line?.every(Number.isFinite)).toBe(true);
+    expect(line?.slice(0, 2)).toEqual(mapSky(map, 0.95, 0.95));
+    expect(mapSkyLine(map, 0, 0, 0.01, 0.01)).toBeNull();
   });
 });

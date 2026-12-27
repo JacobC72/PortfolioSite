@@ -10,24 +10,19 @@ export interface TierSettings {
   /** Multiplies the device pixel ratio, after the cap. */
   renderScale: number;
   dprCap: number;
-  /** Fraction of the look's faint-star count. */
-  extraStars: number;
-  /** Planar reflection resolution (fraction of the screen); 0 = sky-only reflection. */
-  reflection: number;
   bloom: boolean;
-  milkyWay: '4k' | '2k';
   /** Upper limit on aurora curtains. */
   ribbons: number;
 }
 
 // Every tier renders at full resolution (Phase 1b, "Crisp at every tier"): stars are single
-// pixels, so upscaling blurs them. Tiers save cost through scene detail instead; the low tier's
+// pixels, so upscaling blurs them. Tiers save cost through scene detail instead (never the
+// number of stars, which used to jump when a tier changed); the low tier's
 // lower cap only matters on high-density phones (3× renders at 1.5×).
 export const TIERS: Record<QualityTier, TierSettings> = {
-  // The lake covers a small part of the frame, so a third-resolution reflection is plenty.
-  high: { renderScale: 1, dprCap: 2, extraStars: 1, reflection: 0.33, bloom: true, milkyWay: '4k', ribbons: 3 },
-  medium: { renderScale: 1, dprCap: 2, extraStars: 0.42, reflection: 0.25, bloom: false, milkyWay: '4k', ribbons: 2 },
-  low: { renderScale: 1, dprCap: 1.5, extraStars: 0.1, reflection: 0, bloom: false, milkyWay: '2k', ribbons: 2 },
+  high: { renderScale: 1, dprCap: 2, bloom: true, ribbons: 3 },
+  medium: { renderScale: 1, dprCap: 2, bloom: false, ribbons: 2 },
+  low: { renderScale: 1, dprCap: 1.5, bloom: false, ribbons: 2 },
 };
 
 export interface Device {
@@ -49,6 +44,14 @@ export function initialTier(d: Device): QualityTier {
   if (isPhone(d)) return weak ? 'low' : 'medium';
   if (weak) return 'medium';
   return d.webgpu || (d.cores ?? 8) >= 8 ? 'high' : 'medium';
+}
+
+/**
+ * Built into an Intel processor (UHD, Iris), going by WebGPU's adapter info. These always ended at the
+ * lowest tier, after a visible hitch for each step, so they start there. Intel's separate cards are "xe-…".
+ */
+export function isBuiltInIntel(info: { vendor?: string; architecture?: string } | undefined): boolean {
+  return info?.vendor === 'intel' && (info.architecture ?? '').startsWith('gen-');
 }
 
 /** Target frame rate the probe checks against (a little under the budget, to allow for noise). */

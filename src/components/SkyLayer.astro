@@ -145,7 +145,15 @@ const size = (m: number) => 16 - 2 * m;
     height: var(--size);
     translate: -50% -50%;
     border-radius: 50%;
-    background: radial-gradient(circle, #fff 0 18%, rgb(var(--section) / 0.6) 32%, transparent 70%);
+    /* Soft all the way out, like the real stars round it: no hard disc or ring. */
+    background: radial-gradient(
+      circle,
+      rgb(255 255 255 / 0.98) 8%,
+      rgb(255 255 255 / 0.8) 16%,
+      rgb(var(--section) / 0.5) 27%,
+      rgb(var(--section) / 0.16) 46%,
+      transparent 70%
+    );
     transition:
       scale 0.2s ease,
       filter 0.2s ease;
@@ -163,16 +171,17 @@ const size = (m: number) => 16 - 2 * m;
     border-radius: 50%;
   }
 
-  /* Work in progress: a soft nebula, not yet a star. */
+  /* Work in progress: a small star still wrapped in its nebula. */
   .forming {
     width: calc(var(--size) * 3);
     height: calc(var(--size) * 3);
-    background: radial-gradient(circle, rgb(220 200 255 / 0.35), rgb(150 200 255 / 0.12) 45%, transparent 70%);
-    filter: blur(1px);
+    background:
+      radial-gradient(circle 5px, rgb(255 255 255 / 0.9) 0 0.8px, rgb(255 255 255 / 0.55) 1.5px, rgb(var(--section) / 0.35) 2.6px, transparent 5px),
+      radial-gradient(circle, rgb(220 200 255 / 0.3), rgb(150 200 255 / 0.1) 45%, transparent 68%);
   }
 
   .forming.active {
-    filter: blur(1px) brightness(1.4);
+    filter: brightness(1.4);
   }
 
   /* Interactive in the sky only. */
@@ -220,6 +229,11 @@ const size = (m: number) => 16 - 2 * m;
       0 0 6px rgb(3 5 12 / 0.95),
       0 0 14px rgb(3 5 12 / 0.8);
     opacity: 0;
+  }
+
+  /* It would sit under the key or the menu while flown in to a star (src/sky/interact.ts). */
+  :global([data-view='sky']) .label:global(.covered) {
+    visibility: hidden;
   }
 
   /* Phones: a long name ("Academic/Research Projects") takes two lines rather than running off

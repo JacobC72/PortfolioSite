@@ -66,7 +66,7 @@ test.describe('landing @landing', () => {
     // Hold the scene's data back until the poster has been checked.
     let release: () => void = () => undefined;
     const held = new Promise<void>((r) => (release = r));
-    await page.route('**/scene/terrain.bin', async (route) => {
+    await page.route('**/scene/ground.webp', async (route) => {
       await held;
       await route.continue();
     });
@@ -150,7 +150,7 @@ test.describe('landing @landing', () => {
       await page.setViewportSize(size);
       let release: () => void = () => undefined;
       const held = new Promise<void>((r) => (release = r));
-      await page.route('**/scene/terrain.bin', async (route) => {
+      await page.route('**/scene/ground.webp', async (route) => {
         await held;
         await route.continue();
       });

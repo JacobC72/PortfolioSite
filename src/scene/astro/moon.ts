@@ -32,6 +32,8 @@ export interface MoonState {
   direction: Vec3;
   /** Unit world direction to the sun at the same moment (shades the disc). */
   sun: Vec3;
+  /** Unit world direction of the moon's north, near enough the ecliptic pole (it leans 1.5°): turns its face. */
+  north: Vec3;
   /** Degrees above the horizon (negative once it has set). */
   altitude: number;
   /** Compass bearing, degrees. */
@@ -96,6 +98,8 @@ export function moonAt(date: Date, site = SITE): MoonState {
   const sunEqj = rotate(Rotation_ECL_EQJ(), [Math.cos(lambda), Math.sin(lambda), 0], time);
   const sun = unit(apply(toWorld, sunEqj));
 
+  const north = unit(apply(toWorld, rotate(Rotation_ECL_EQJ(), [0, 0, 1], time)));
+
   // Phase: the moon's ecliptic longitude (geocentric) minus the sun's.
   const moonEcl = rotate(Rotation_EQJ_ECL(), [geo.x, geo.y, geo.z], time);
   const elongation = norm360(Math.atan2(moonEcl[1], moonEcl[0]) / DEG - lambda / DEG);
@@ -105,6 +109,7 @@ export function moonAt(date: Date, site = SITE): MoonState {
   return {
     direction,
     sun,
+    north,
     altitude: alt,
     azimuth: az,
     illuminated: (1 - cosPsi) / 2,
@@ -116,7 +121,7 @@ export function moonAt(date: Date, site = SITE): MoonState {
 /**
  * The moon placed for the frame: the real moon stands in the camera's view only
  * about 7% of the time, so it is drawn at a composed spot (like the aurora) with its real phase.
- * The sun is carried over in the moon's own frame (right and up as seen from the ground, as the
+ * The sun (and the moon's north) is carried over in the moon's own frame (right and up as seen from the ground, as the
  * shader shades it), so the lit side keeps its real size and its real tilt.
  */
 export function composeMoon(m: MoonState, altitude: number, bearing: number): MoonState {
@@ -127,13 +132,13 @@ export function composeMoon(m: MoonState, altitude: number, bearing: number): Mo
   };
   const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const real = frame(m.direction);
-  const x = dot(m.sun, real.right);
-  const y = dot(m.sun, real.up);
-  const z = dot(m.sun, m.direction);
   const direction = horizonToWorld(altitude, bearing);
   const shown = frame(direction);
-  const sun = unit([0, 1, 2].map((i) => shown.right[i]! * x + shown.up[i]! * y + direction[i]! * z) as Vec3);
-  return { ...m, direction, sun, altitude, azimuth: bearing };
+  const carry = (v: Vec3) => {
+    const [x, y, z] = [dot(v, real.right), dot(v, real.up), dot(v, m.direction)];
+    return unit([0, 1, 2].map((i) => shown.right[i]! * x + shown.up[i]! * y + direction[i]! * z) as Vec3);
+  };
+  return { ...m, direction, sun: carry(m.sun), north: carry(m.north), altitude, azimuth: bearing };
 }
 
 /**

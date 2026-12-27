@@ -5,35 +5,41 @@
 research:
   label: Academic/Research Projects
   description: "[Placeholder]"
-  anchor: [0.3, 0.35]
-  size: [0.3, 0.3]
-  # Set by hand: in date order the lines cross.
+  anchor: [0.3, 0.32]
+  size: [0.2, 0.24]
+  # The shape of Lyra: bright Vega (the dissertation), and the small slanted box hanging from it.
   lines:
-    - [vae-mathematics, federated-glucose]
-    - [federated-glucose, formality-bias]
-    - [formality-bias, multimodal-rag]
-    - [multimodal-rag, adaptive-modality-fusion]
+    - [multimodal-rag, formality-bias]
+    - [formality-bias, federated-glucose]
+    - [federated-glucose, vae-mathematics]
+    - [vae-mathematics, adaptive-modality-fusion]
+    - [adaptive-modality-fusion, formality-bias]
 projects:
   label: Personal projects
   description: "[Placeholder]"
-  # 0.33, not 0.3: on a phone its name sat 6 px under the key, which wraps to a third line with
-  # Linux and Android fonts (CI, 2026-12-24).
-  anchor: [0.72, 0.33]
-  size: [0.25, 0.25]
+  # The Plough, upside down as it is on autumn evenings, so its handle can grow to the right.
+  # Four projects make the pan. The next three are the handle: join each to the
+  # one before, starting from learning-tool, at skyPosition x 1.53, 1.95, 2.3 and y 0.29, 0.15, -0.55
+  # (widen the box and rescale every x and y to 0..1 when the first arrives).
+  # Keep the box's top at 0.2 or lower: on a phone the name would meet the key, which wraps to a
+  # third line with Linux and Android fonts (CI, 2026-12-24).
+  anchor: [0.72, 0.32]
+  size: [0.18, 0.17]
   lines:
     - [ai-vs-goldfish, invoice-product-code-resolver]
     - [invoice-product-code-resolver, this-website]
     - [this-website, learning-tool]
+    - [learning-tool, ai-vs-goldfish]
 hobbies:
   label: Hobbies
   description: "[Placeholder]"
-  anchor: [0.66, 0.62]
-  size: [0.3, 0.14]
-  # A zigzag, left to right (hobbies have no dates to order them by).
+  anchor: [0.67, 0.635]
+  size: [0.26, 0.19]
+  # The shape of Cancer: an upside-down Y.
   lines:
-    - [hiking, running]
     - [running, cycling]
     - [cycling, swimming]
+    - [swimming, hiking]
     - [swimming, spanish]
 learning:
   label: Learning
@@ -47,7 +53,7 @@ path:
   label: Path
   description: "[Placeholder]"
   anchor: [0.54, 0.86]
-  size: [0.72, 0.1]
+  size: [0.72, 0.13]
 writing:
   label: Writing
   description: "[Placeholder]"

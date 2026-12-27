@@ -4,6 +4,8 @@
  * frame and reports where the signpost card is on screen. Kept on `window`, so the island's
  * bundle and the page script's bundle always share one copy (and Playwright can read it).
  */
+import type { SkyMap } from '../sky/project';
+
 export interface ViewState {
   /** Eased look-up progress: 0 = the ground, 1 = the sky. */
   lift: number;
@@ -16,11 +18,11 @@ export interface ViewState {
    */
   onSign: ((quad: number[]) => void) | null;
   /**
-   * Called by the scene every frame with the sky region's corners in CSS pixels (same order),
-   * so the constellations follow the real sky (SN-2). The region is what fills the screen when
-   * looking up at rest; null while any of it is behind the camera.
+   * Called by the scene every frame with the map from the sky region to the screen (skyMap in
+   * src/sky/project.ts), so the constellations follow the real sky (SN-2). The region is what fills
+   * the screen when looking up at rest; part of it may be behind the camera.
    */
-  onSky: ((quad: number[] | null) => void) | null;
+  onSky: ((map: SkyMap) => void) | null;
   /**
    * The fly-to (SN-3): the star the camera turns to, in sky-region fractions, and how far it has
    * flown in (0 = the open sky, 1 = at the star; already eased by the page).

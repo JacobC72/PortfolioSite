@@ -3,7 +3,7 @@
  * Milky Way rotated to the sky time (SKY-1), the moon and its light (SKY-3) and the aurora (SKY-4).
  * The stars are their own object.
  */
-import { asin, atan, cameraPosition, dot, exp, float, max, mix, positionWorld, smoothstep, texture, vec2, vec3 } from 'three/tsl';
+import { asin, atan, cameraPosition, dot, exp, float, max, mix, positionWorld, pow, smoothstep, texture, vec2, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { aurora } from './aurora';
 import { meteorColor } from './meteor';
@@ -15,20 +15,27 @@ export const skyDirection = positionWorld.sub(cameraPosition).normalize();
 
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
-/** The graded Milky Way seen along a unit world direction. */
-export function milkyWay(u: Uniforms, direction: Node<'vec3'>) {
+/** Where a unit world direction falls on the Milky Way image (galactic, equirectangular). */
+function galacticUv(u: Uniforms, direction: Node<'vec3'>) {
   const g = u.worldToGal.mul(direction);
   const l = atan(g.y, g.x);
   const b = asin(g.z.clamp(-1, 1));
-  const uv = vec2(float(0.5).sub(l.div(2 * Math.PI)), float(0.5).add(b.div(Math.PI)));
-  const raw = texture(u.milkyWayMap, uv).rgb;
+  return vec2(float(0.5).sub(l.div(2 * Math.PI)), float(0.5).add(b.div(Math.PI)));
+}
+
+/** How much starlight gets through the dust along a direction, 0 to 1. Safe in a vertex shader (level 0). */
+export function starlight(u: Uniforms, direction: Node<'vec3'>) {
+  return smoothstep(0.02, 0.3, dot(texture(u.milkyWayMap, galacticUv(u, direction)).level(float(0)).rgb, LUMA));
+}
+
+/** The graded Milky Way seen along a unit world direction. */
+export function milkyWay(u: Uniforms, direction: Node<'vec3'>) {
+  const raw = texture(u.milkyWayMap, galacticUv(u, direction)).rgb;
   const lifted = max(raw.sub(u.mwLift), 0).mul(u.mwExposure);
   const luma = dot(lifted, LUMA);
-  const gaia = mix(vec3(luma), lifted, u.mwSaturation).mul(u.mwTint);
-  // Astrophoto ramp: hue from the faint glow's colour to the core's, by brightness. Each colour
-  // is divided by its own luma, so the ramp changes hue without changing brightness.
-  const hue = mix(u.mwGlow.div(dot(u.mwGlow, LUMA)), u.mwCore.div(dot(u.mwCore, LUMA)), smoothstep(0, u.mwCoreLevel, luma));
-  const graded = mix(gaia, hue.mul(luma), u.mwColourise);
+  // Contrast: the faint glow either side drops towards the black of the sky and the dust lanes open
+  // up, while the core (luma 1) keeps its brightness.
+  const graded = mix(vec3(luma), lifted, u.mwSaturation).mul(u.mwTint).mul(pow(max(luma, 1e-4), u.mwContrast));
   // Extinction: the band fades into the haze over the last few degrees above the horizon.
   return graded.mul(smoothstep(0, 0.12, direction.y));
 }

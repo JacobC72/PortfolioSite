@@ -1,10 +1,12 @@
-// Builds public/scene/milkyway-4k.webp and milkyway-2k.webp from ESA's Gaia DR2 all-sky colour
+// Builds public/scene/milkyway-4k.webp from ESA's Gaia DR2 all-sky colour
 // map in equirectangular projection (galactic coordinates, the galactic centre in the middle,
 // longitude increasing to the left).
 //
-// Downloads the 4000×2000 PNG once into data/raw/ (gitignored), removes point stars with a
-// median filter (the scene draws its own stars) and writes two WebP sizes. Grading happens
-// in the sky shader, so it stays tunable.
+// Downloads the 4000×2000 PNG once into data/raw/ (gitignored), takes out the point
+// stars (the scene draws its own) and writes a WebP. Only pixels that stand well above their
+// surroundings are replaced, by a median: filtering the whole image smeared the dust lanes into
+// brush strokes, which made the sky look painted. Grading happens in the sky
+// shader, so it stays tunable.
 // Credit: ESA/Gaia/DPAC, CC BY-SA 3.0 IGO. Adapted (stars removed, resized), so the derived
 // textures are CC BY-SA 3.0 IGO too (see public/scene/CREDITS.md).
 //
@@ -27,16 +29,34 @@ async function download() {
   await writeFile(RAW, new Uint8Array(await res.arrayBuffer()));
 }
 
+/** How far (0 to 255) a pixel stands above the local median before it counts as a star. */
+const STAR_ABOVE = 38;
+
+async function removeStars() {
+  const { data, info } = await sharp(RAW).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const smooth = await sharp(RAW).removeAlpha().median(9).raw().toBuffer();
+  const { width, height } = info;
+  const out = Buffer.from(data);
+  const above = (i) => data[i] + data[i + 1] + data[i + 2] - smooth[i] - smooth[i + 1] - smooth[i + 2];
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      if (above((y * width + x) * 3) < STAR_ABOVE * 3) continue;
+      // The star and the soft edge round it.
+      for (let v = Math.max(0, y - 2); v <= Math.min(height - 1, y + 2); v++)
+        for (let h = -2; h <= 2; h++) {
+          const j = (v * width + ((x + h + width) % width)) * 3;
+          if (above(j) > STAR_ABOVE) for (let c = 0; c < 3; c++) out[j + c] = smooth[j + c];
+        }
+    }
+  return sharp(out, { raw: { width, height, channels: 3 } }).png().toBuffer();
+}
+
 async function main() {
   await download();
-  const starless = await sharp(RAW).removeAlpha().median(5).toBuffer();
-  for (const [name, width, quality] of [
-    ['milkyway-4k.webp', 4000, 82],
-    ['milkyway-2k.webp', 2000, 80],
-  ]) {
-    const info = await sharp(starless).resize({ width, height: width / 2 }).webp({ quality }).toFile(`${OUT}/${name}`);
-    console.log(`${OUT}/${name}: ${info.width}×${info.height}, ${(info.size / 1024).toFixed(0)} KB`);
-  }
+  const starless = await removeStars();
+  const file = `${OUT}/milkyway-4k.webp`;
+  const info = await sharp(starless).webp({ quality: 82 }).toFile(file);
+  console.log(`${file}: ${info.width}×${info.height}, ${(info.size / 1024).toFixed(0)} KB`);
 }
 
 await main();

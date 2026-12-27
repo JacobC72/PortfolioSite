@@ -1,6 +1,7 @@
 // The landing's posters (LS-1): stills of the scene, shown at first paint and crossfaded into the
 // live canvas once it is ready. Shot from /lookdev (no HTML over the canvas) in deterministic mode
-// at the hero time, which is also what the live scene shows at load until phase 5.
+// at the hero time, on a night with no moon and no aurora: the live scene starts exactly like that, and
+// tonight's moon and aurora then arrive in it (src/scene/Scene.tsx). No bloom, as most screens have none.
 //
 // Each poster is the widest aspect of its band (portrait below 1, landscape above), so
 // `object-fit: cover` only ever crops its sides, as the live frame does: the scene's field of view
@@ -66,7 +67,7 @@ async function shootAll(base) {
             focus: { u: 0.5, v: 0.5, zoom: 0 },
           };
         }, view.lift);
-        await page.goto(`${base}/lookdev?${DEFAULT_QUERY}`);
+        await page.goto(`${base}/lookdev?${DEFAULT_QUERY.replace(/kp=\d/, 'kp=0')}&quality=medium`);
         await page.waitForFunction(() => window.__sceneReady === true, null, { timeout: 90_000 });
 
         let poster;

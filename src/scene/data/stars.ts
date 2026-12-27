@@ -36,7 +36,7 @@ export function decodeStars(buffer: ArrayBuffer): Star[] {
 const GAL_TO_EQJ = transpose(EQJ_TO_GAL);
 
 /**
- * Faint stars (magnitude 6.5 to 8) for density beyond the catalogue: 70% hug the galactic
+ * Faint stars (magnitude 6.5 to 10, more of them the fainter they are) for density beyond the catalogue: 70% hug the galactic
  * plane (latitude ~ normal, σ 12°), weighted towards the galactic centre; 30% are spread
  * evenly. Same seed, same stars.
  */
@@ -56,7 +56,7 @@ export function faintStars(count: number, seed: number): Star[] {
       b = Math.asin(rand() * 2 - 1);
     }
     const g: Vec3 = [Math.cos(b) * Math.cos(l), Math.cos(b) * Math.sin(l), Math.sin(b)];
-    stars.push({ dir: apply(GAL_TO_EQJ, g), mag: 6.5 + 1.5 * Math.sqrt(rand()), bv: 0.2 + gauss() * 0.35 });
+    stars.push({ dir: apply(GAL_TO_EQJ, g), mag: 6.5 + 3.5 * Math.sqrt(rand()), bv: 0.2 + gauss() * 0.35 });
   }
   return stars;
 }

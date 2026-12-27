@@ -1,12 +1,12 @@
 // Searches camera spots east of Llyn Llydaw (phase 1 look development). For each spot it reports
 // how much of the lake is visible, the summit's elevation and bearing, and whether Yr Wyddfa
 // looks higher than Y Lliwedd and Crib Goch ("lead" > 0). Used to choose the knoll viewpoint
-// in src/scene/look.ts. Reads public/scene/terrain.{bin,json}.
+// in src/scene/look.ts. Reads scripts/data/terrain/terrain.{bin,json}.
 // Usage: npm run data:viewpoints
 import { readFileSync } from 'node:fs';
 
-const meta = JSON.parse(readFileSync('public/scene/terrain.json', 'utf8'));
-const buf = readFileSync('public/scene/terrain.bin');
+const meta = JSON.parse(readFileSync('scripts/data/terrain/terrain.json', 'utf8'));
+const buf = readFileSync('scripts/data/terrain/terrain.bin');
 const { cols, east0, north0, cell } = meta;
 const n = cols * meta.rows;
 const h = new Float32Array(n);

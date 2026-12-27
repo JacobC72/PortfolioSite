@@ -1,6 +1,7 @@
 /**
- * Decodes public/scene/terrain.bin (written by scripts/data/terrain.mjs) and defines the
- * scene's world frame. Pure: no three.js, so Vitest can test it directly.
+ * The scene's world frame, the camera's ground and the lakes. Also decodes the 50 m height grid
+ * (scripts/data/terrain/, written by terrain.mjs), which the site itself no longer loads: the tests
+ * check the numbers below against it. Pure: no three.js, so Vitest can test it directly.
  *
  * World frame: metres, x = east, y = height above sea level, z = south (three.js looks
  * down -z, so -z is grid north). The origin is WORLD_ORIGIN on the OS National Grid.
@@ -26,6 +27,15 @@ export interface Terrain {
 
 /** Near the east end of Llyn Llydaw (SH 635 545). */
 export const WORLD_ORIGIN = { east: 263500, north: 354500 } as const;
+
+/** Height of the ground under the fixed camera (both compositions), metres. */
+export const CAMERA_GROUND = 705.175;
+
+/** The lakes: water level, and the box each lies in (OS grid metres). */
+export const LAKES = [
+  { name: 'Llyn Llydaw', level: 428.8, east0: 262150, east1: 263450, north0: 353850, north1: 354850 },
+  { name: 'Glaslyn', level: 599.6, east0: 261450, east1: 261950, north0: 354450, north1: 354750 },
+] as const;
 
 export function decodeTerrain(buffer: ArrayBuffer, meta: TerrainMeta): Terrain {
   const n = meta.cols * meta.rows;

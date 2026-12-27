@@ -30,6 +30,12 @@ export interface Composition extends SignPlacement {
    * rise from behind it. Per composition, since each frames a different stretch of ridge.
    */
   auroraBase: number;
+  /**
+   * Where the moon stands, degrees: altitude and compass bearing. Composed, like the aurora: the real moon is in view only ~7% of the time; its phase and lit side are real.
+   * Clear of the Milky Way in each frame. ground.py draws the moonlight for these places (MOONS).
+   */
+  moonAltitude: number;
+  moonBearing: number;
   /** Pitch after looking up (LU-1), degrees: high enough that the ridge leaves the frame. */
   skyPitch: number;
   /**
@@ -53,23 +59,16 @@ export interface Look {
   kp: number;
   landscape: Composition;
   portrait: Composition;
-  terrain: {
-    exaggeration: number;
-    /** Colour of the nearest ground, and of the haze it fades into with distance. */
-    near: string;
-    haze: string;
-    /** Haze per kilometre (exponential). */
-    hazeDensity: number;
-    /** 0 = continuous haze; higher values step the haze into silhouette layers. */
-    layering: number;
-    /** Brightness of the faint skylight on slopes facing the sky. */
-    skylight: number;
-    /** A soft key light (moonlight-like) so ridges and cwm walls read: strength, colour, direction. */
-    key: number;
-    keyColour: string;
-    /** Compass bearing the key light comes from, and its elevation, degrees. */
-    keyAzimuth: number;
-    keyElevation: number;
+  /** The pre-rendered ground (scripts/data/ground.py; src/scene/objects/ground.ts). */
+  ground: {
+    /** Brightness of the picture, lit by the night sky alone. */
+    exposure: number;
+    /** Multiplies its colour. */
+    tint: string;
+    /** 0 = grey, 1 = its own colour (night vision drains colour). */
+    saturation: number;
+    /** Extra light where the moon reaches, at full moon. */
+    moon: number;
   };
   sky: {
     zenith: string;
@@ -87,16 +86,8 @@ export interface Look {
     saturation: number;
     /** Multiplies the colour (a cool cast reads as night). */
     tint: string;
-    /**
-     * An astrophoto colour ramp by brightness, replacing Gaia's near-grey colour: the faint outer
-     * glow takes `glow`, the bright core `core` (brightness is kept; only the hue changes).
-     */
-    glow: string;
-    core: string;
-    /** Brightness (after exposure) at which the colour has fully turned to `core`. */
-    coreLevel: number;
-    /** 0 = Gaia's colour (graded by saturation and tint), 1 = the full ramp. */
-    colourise: number;
+    /** 0 = as exposed; higher values darken the faint glow and the dust, not the core. */
+    contrast: number;
   };
   stars: {
     /** Brightness of a magnitude 1.5 star; fainter stars scale from it. */
@@ -107,10 +98,12 @@ export interface Look {
     twinkle: number;
     /** 0 = white, 1 = full blackbody colour from B−V. */
     colour: number;
-    /** Extra faint stars along the galactic plane at the high tier (medium and low use a fraction). */
+    /** Extra faint stars along the galactic plane (the same at every tier, and in the posters). */
     extra: number;
   };
   lake: {
+    /** Colour of the water itself, under its reflection. */
+    depth: string;
     /** 0 = dark water, 1 = a full Fresnel mirror of the sky. */
     reflectivity: number;
     /** Multiplies the Fresnel term, so the water reads brighter than physics alone gives from above. */
@@ -136,11 +129,6 @@ export interface Look {
    * a full moon never washes out the hero Milky Way.
    */
   moon: {
-    /**
-     * Where the moon stands, degrees: altitude and compass bearing. Composed, like the aurora: the real moon is in view only ~7% of the time; its phase and lit side are real.
-     */
-    altitude: number;
-    bearing: number;
     /** Angular radius, degrees (the real moon's is 0.26; the scene's sky is exaggerated). */
     size: number;
     /** Brightness of the lit disc. */
@@ -236,6 +224,8 @@ export const LOOK: Look = {
     auroraAzimuth: 203,
     auroraWidth: 40,
     auroraBase: 2,
+    moonAltitude: 26,
+    moonBearing: 206,
     // The summit is about 17° up from here; with a 55° field the ridge clears the frame above 45°.
     skyPitch: 58,
     // The panel takes the right ~40%: the star lands in the middle of the sky left of it.
@@ -259,6 +249,8 @@ export const LOOK: Look = {
     auroraAzimuth: 225,
     auroraWidth: 22,
     auroraBase: 6,
+    moonAltitude: 27,
+    moonBearing: 247,
     // A 70° field needs more: the ridge clears the frame above about 52°.
     skyPitch: 64,
     // The sheet covers the lower two thirds: the star lands in the strip of sky above it.
@@ -269,64 +261,53 @@ export const LOOK: Look = {
     signTop: 0.43,
     signHeight: 0.68,
   },
-  terrain: {
-    exaggeration: 1,
-    near: '#07080c',
-    haze: '#1a2236',
-    hazeDensity: 0.12,
-    layering: 0,
-    skylight: 0.5,
-    // From the south-west and fairly low: lights the summit's south ridge and the cwm wall
-    // facing the camera, and leaves the Garnedd Ugain face (facing south-east) darker.
-    key: 0.24,
-    keyColour: '#6f86b8',
-    keyAzimuth: 215,
-    keyElevation: 22,
+  ground: {
+    exposure: 0.07,
+    tint: '#f0ecf0',
+    saturation: 0.75,
+    moon: 0.6,
   },
   sky: {
-    zenith: '#03050c',
-    horizon: '#1c2740',
+    zenith: '#0b0d15',
+    horizon: '#2a2a33',
     glowHeight: 18,
   },
   milkyWay: {
     // The texture is sRGB, so its faint glow is tiny in linear light: keep the lift small.
-    exposure: 1.4,
-    lift: 0.028,
-    saturation: 0.7,
-    tint: '#c8d4ff',
-    // Colourful, a little purple, not grey.
-    glow: '#7c5ccc',
-    core: '#ffc8dc',
-    coreLevel: 0.35,
-    colourise: 0.65,
+    // Close to photographs of the real thing: nearly neutral, not purple.
+    exposure: 0.72,
+    lift: 0.035,
+    saturation: 1.05,
+    tint: '#ffeee6',
+    contrast: 0.45,
   },
   stars: {
-    brightness: 2.2,
+    brightness: 4.4,
     size: 3.4,
     twinkle: 0.35,
     colour: 0.6,
     extra: 60000,
   },
   lake: {
+    depth: '#07080c',
     reflectivity: 1,
     boost: 3,
-    ripple: 0.004,
-    sheen: 0.8,
-    brightness: 2.4,
+    ripple: 0.0025,
+    sheen: 0.15,
+    brightness: 2.6,
   },
   aurora: {
-    brightness: 1,
+    // Toned down, so the Milky Way stays the main thing.
+    brightness: 0.5,
     ribbons: 3,
   },
   moon: {
-    altitude: 21,
-    bearing: 233,
-    size: 0.8,
-    brightness: 2.5,
+    size: 1.15,
+    brightness: 0.85,
     earthshine: 0.025,
     colour: '#fff1dc',
-    halo: 0.2,
-    haloWidth: 5,
+    halo: 0.05,
+    haloWidth: 3,
     light: 1,
     dim: 0.25,
     sky: 0.6,
@@ -361,7 +342,8 @@ export const LOOK: Look = {
     glowColour: '#ffb060',
   },
   post: {
-    exposure: 1.1,
+    // A little brighter than neutral, for the whole scene.
+    exposure: 1.4,
     vignette: 0.35,
     grain: 0.025,
     bloom: 0.25,

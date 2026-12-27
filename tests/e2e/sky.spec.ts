@@ -207,6 +207,25 @@ test.describe('sky layer @sky', () => {
     expect(Math.hypot(x2 - x, y2 - y)).toBeLessThan(2);
   });
 
+  test('SN-2: flown in to a star, no name shows under the key or the menu', async ({ page, isMobile }) => {
+    await open(page);
+    await expect(page.locator('.label.covered')).toHaveCount(0); // none is hidden at rest
+    await openStar(page.locator('[data-star="/research/formality-bias"]'), isMobile);
+    await expect.poll(() => page.evaluate(() => window.__view?.focus.zoom ?? 0)).toBe(1);
+    await frames(page);
+    const under = await page.evaluate(() => {
+      const bars = [...document.querySelectorAll('[data-key], [data-menu]')].map((e) => e.getBoundingClientRect());
+      return [...document.querySelectorAll('.label')]
+        .filter((l) => {
+          const r = l.getBoundingClientRect();
+          const over = bars.some((b) => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom);
+          return over && getComputedStyle(l).visibility === 'visible';
+        })
+        .map((l) => l.textContent);
+    });
+    expect(under).toEqual([]);
+  });
+
   for (const how of ['close', 'Escape', 'Back'] as const) {
     test(`SN-4: ${how} returns to /sky, zoomed out, with focus on the star's link`, async ({ page, isMobile }) => {
       await open(page);

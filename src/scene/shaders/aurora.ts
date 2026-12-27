@@ -12,8 +12,8 @@ import { abs, asin, atan, exp, float, Fn, If, max, mix, mod, mx_noise_float, smo
 import type { Node } from 'three/webgpu';
 import type { Uniforms } from './uniforms';
 
-const GREEN = vec3(0.12, 1.0, 0.4);
-const TOP = vec3(0.75, 0.12, 0.55);
+const GREEN = vec3(0.2, 0.85, 0.45);
+const TOP = vec3(0.42, 0.16, 0.36);
 
 export function aurora(u: Uniforms, direction: Node<'vec3'>, ribbons: number) {
   return Fn(() => {

@@ -3,7 +3,7 @@
  * applyLook() (the tuning panel calls it on every change, so nothing is recompiled).
  * Colours are vec3 uniforms holding linear RGB, converted from the look's sRGB hex strings.
  */
-import { Color, LinearFilter, Matrix3, RepeatWrapping, SRGBColorSpace, Texture, Vector3 } from 'three/webgpu';
+import { Color, LinearFilter, LinearMipmapLinearFilter, Matrix3, RepeatWrapping, SRGBColorSpace, Texture, Vector3 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { eqjToWorld, worldToGal, type Mat3 } from '../astro/coords';
 import { moonlight, moonShown, type MoonState } from '../astro/moon';
@@ -25,23 +25,24 @@ export function createUniforms(look: Look) {
   const u = {
     /** Animation time in seconds. Frozen in deterministic mode and with reduced motion. */
     time: uniform(0),
-    exaggeration: uniform(1),
-    /** Height the exaggeration scales about (Llyn Llydaw's level), metres. */
-    exaggerationBase: uniform(428.8),
-    terrainNear: colorUniform(),
-    terrainHaze: colorUniform(),
-    hazeDensity: uniform(0),
-    layering: uniform(0),
-    skylight: uniform(0),
-    key: uniform(0),
-    keyColour: colorUniform(),
-    /** Unit world direction towards the key light. */
-    keyDirection: uniform(new Vector3(0, 1, 0)),
+    lakeDepth: colorUniform(),
     lakeBrightness: uniform(1),
+    groundExposure: uniform(1),
+    groundTint: colorUniform(),
+    groundSaturation: uniform(1),
+    groundMoon: uniform(0),
+    /** The ground picture, and how strongly the moon lights each point of it (loadGround). */
+    groundMap: pictureTexture(),
+    groundKeyMap: pictureTexture(),
+    /** The same two for the ridge to the right, which only the fly-to swings into view. */
+    sideMap: pictureTexture(),
+    sideKeyMap: pictureTexture(),
     skyZenith: colorUniform(),
     skyHorizon: colorUniform(),
     glowHeight: uniform(0),
     lakeReflectivity: uniform(1),
+    /** Where the ground picture was drawn from: the camera at rest. */
+    eye: uniform(new Vector3()),
     /** World direction → galactic direction (rotates the Milky Way with sky time). */
     worldToGal: uniform(new Matrix3()),
     /** J2000 equatorial direction → world direction (rotates the stars). */
@@ -50,10 +51,7 @@ export function createUniforms(look: Look) {
     mwLift: uniform(0),
     mwSaturation: uniform(1),
     mwTint: colorUniform(),
-    mwGlow: colorUniform(),
-    mwCore: colorUniform(),
-    mwCoreLevel: uniform(1),
-    mwColourise: uniform(0),
+    mwContrast: uniform(0),
     starBrightness: uniform(1),
     /** 1 on the ground, rising to look.lookUp.starBoost in the sky (set each frame). */
     starBoost: uniform(1),
@@ -72,6 +70,9 @@ export function createUniforms(look: Look) {
     /** Unit world directions to the moon and the sun (set by setMoon). */
     moonDirection: uniform(new Vector3(0, -1, 0)),
     sunDirection: uniform(new Vector3(0, -1, 0)),
+    /** The moon's north, to turn its face, and the photograph of it (loadMoon). */
+    moonNorth: uniform(new Vector3(0, 1, 0)),
+    moonMap: pictureTexture(),
     /** How much the moon lights the night now, 0 to 1 (its lit fraction). */
     moonlight: uniform(0),
     /** 1 when the moon is drawn, 0 around new moon (moonShown). */
@@ -120,6 +121,16 @@ export function createUniforms(look: Look) {
   return u;
 }
 
+function pictureTexture(): Texture {
+  const t = new Texture();
+  t.colorSpace = SRGBColorSpace;
+  // Finer than most screens, so mipmaps keep it from shimmering as the view tilts.
+  t.generateMipmaps = true;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.magFilter = LinearFilter;
+  return t;
+}
+
 function milkyWayTexture(): Texture {
   const t = new Texture();
   t.colorSpace = SRGBColorSpace;
@@ -140,33 +151,25 @@ export function setSkyTime(u: Uniforms, date: Date): void {
 
 /**
  * Places the moon (SKY-3): its direction, the sun's (which shades it), and its light. `m` is the
- * moon as placed for the frame (composeMoon).
+ * moon as placed for the frame (composeMoon); `arrive` (0 to 1) fades it and its light in after the load.
  */
-export function setMoon(u: Uniforms, m: MoonState): void {
+export function setMoon(u: Uniforms, m: MoonState, arrive = 1): void {
   u.moonDirection.value.set(...m.direction);
   u.sunDirection.value.set(...m.sun);
-  u.moonShown.value = moonShown(m.illuminated);
+  u.moonNorth.value.set(...m.north);
+  u.moonShown.value = moonShown(m.illuminated) * arrive;
   u.moonlight.value = moonlight(m) * u.moonShown.value;
 }
 
 export type Uniforms = ReturnType<typeof createUniforms>;
 
 export function applyLook(u: Uniforms, look: Look): void {
-  u.exaggeration.value = look.terrain.exaggeration;
-  setColor(u.terrainNear, look.terrain.near);
-  setColor(u.terrainHaze, look.terrain.haze);
-  u.hazeDensity.value = look.terrain.hazeDensity;
-  u.layering.value = look.terrain.layering;
-  u.skylight.value = look.terrain.skylight;
-  u.key.value = look.terrain.key;
-  setColor(u.keyColour, look.terrain.keyColour);
-  {
-    // World frame: x east, y up, z south. Bearing clockwise from north.
-    const az = (look.terrain.keyAzimuth * Math.PI) / 180;
-    const el = (look.terrain.keyElevation * Math.PI) / 180;
-    u.keyDirection.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
-  }
+  setColor(u.lakeDepth, look.lake.depth);
   u.lakeBrightness.value = look.lake.brightness;
+  u.groundExposure.value = look.ground.exposure;
+  setColor(u.groundTint, look.ground.tint);
+  u.groundSaturation.value = look.ground.saturation;
+  u.groundMoon.value = look.ground.moon;
   setColor(u.skyZenith, look.sky.zenith);
   setColor(u.skyHorizon, look.sky.horizon);
   u.glowHeight.value = (look.sky.glowHeight * Math.PI) / 180;
@@ -175,10 +178,7 @@ export function applyLook(u: Uniforms, look: Look): void {
   u.mwLift.value = look.milkyWay.lift;
   u.mwSaturation.value = look.milkyWay.saturation;
   setColor(u.mwTint, look.milkyWay.tint);
-  setColor(u.mwGlow, look.milkyWay.glow);
-  setColor(u.mwCore, look.milkyWay.core);
-  u.mwCoreLevel.value = look.milkyWay.coreLevel;
-  u.mwColourise.value = look.milkyWay.colourise;
+  u.mwContrast.value = look.milkyWay.contrast;
   u.starBrightness.value = look.stars.brightness;
   u.starSize.value = look.stars.size;
   u.twinkle.value = look.stars.twinkle;
@@ -215,10 +215,10 @@ export function applyLook(u: Uniforms, look: Look): void {
   u.bloom.value = look.post.bloom;
 }
 
-/** The aurora for a Kp value (SKY-4; the scene eases Kp when the live value arrives). */
-export function setAurora(u: Uniforms, kp: number) {
+/** The aurora for a Kp value (SKY-4; the scene eases Kp when the live value arrives); `arrive` as in setMoon. */
+export function setAurora(u: Uniforms, kp: number, arrive = 1) {
   const a = auroraFor(kp);
-  u.auroraGain.value = a.gain;
+  u.auroraGain.value = a.gain * arrive;
   u.auroraReach.value = a.reach;
 }
 

@@ -10,10 +10,10 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Euler, type Mesh, PerspectiveCamera, Quaternion, Vector3, WebGPURenderer } from 'three/webgpu';
 import type { Star } from './data/stars';
-import { heightAt, gridToWorld, type Terrain } from './data/terrain';
+import { CAMERA_GROUND, gridToWorld } from './data/terrain';
 import { SCENE_FAILED, SCENE_READY, SKY_STATE } from './events';
-import { compositionFor, LOOK } from './look';
-import { composeMoon, moonAt } from './astro/moon';
+import { compositionFor, LOOK, PORTRAIT_BELOW } from './look';
+import { composeMoon, moonAt, type MoonState } from './astro/moon';
 import { makeMeteor, MeteorClock, meteorEnd, meteorEnvelope, showerBoost, type MeteorFrame } from './meteors';
 import { streamFor } from './random';
 import { moonTime, skyTime } from './sky-time';
@@ -21,17 +21,18 @@ import { buildLakes } from './objects/lake';
 import { buildSignpost, loadSignpost } from './objects/signpost';
 import { buildSky } from './objects/sky';
 import { buildStars } from './objects/stars';
-import { buildTerrain } from './objects/terrain';
+import { buildGround } from './objects/ground';
 import type { QualityTier } from './params';
 import PerfOverlay from './PerfOverlay';
 import Post from './Post';
-import { afterProbe, initialTier, pixelRatio, targetFps, TIERS } from './quality';
+import { afterProbe, initialTier, isBuiltInIntel, pixelRatio, targetFps, TIERS } from './quality';
 import { setAurora, setMoon, setSkyTime } from './shaders/uniforms';
 import { fetchKp } from './kp';
 import { turnTo } from '../sky/focus';
+import { skyMap, type Corner } from '../sky/project';
 import { cardInCamera } from './signpost';
 import { getView } from './view';
-import { createStore, loadMilkyWay, loadStars, loadTerrain, type SceneStore } from './store';
+import { createStore, loadMilkyWay, loadPictures, loadStars, type SceneStore } from './store';
 
 const TuningPanel = import.meta.env.DEV ? lazy(() => import('./dev/TuningPanel')) : null;
 
@@ -50,6 +51,16 @@ const DEG = Math.PI / 180;
 const PROBE_WARMUP = 0.75;
 const PROBE_LENGTH = 2;
 const MAX_STEP_DOWNS = 2;
+/**
+ * The load (LS-1). The scene shows once it runs smoothly: this many frames in a row under CALM_FRAME
+ * seconds, or after CALM_WAIT anyway. Tonight's Kp may hold it back as long. It starts as the page's still
+ * is, with no moon or aurora, and both arrive together over ARRIVE seconds, after the still has faded.
+ */
+const CALM_FRAMES = 6;
+const CALM_FRAME = 0.05;
+const CALM_WAIT = 2;
+const ARRIVE_AFTER = 0.8;
+const ARRIVE = 4;
 
 export interface SceneProps {
   /** Text alternative for the canvas, from site.yaml. */
@@ -80,13 +91,14 @@ export default function Scene({ alt }: SceneProps) {
   );
   const [tier, setTier] = useState<QualityTier>(() => startingTier(store));
   const card = useMemo(() => buildSignpost(store.uniforms), [store]);
-  const [data, setData] = useState<{ terrain: Terrain; stars: Star[] } | null>(null);
+  const [data, setData] = useState<{ stars: Star[] } | null>(null);
   useEffect(() => {
-    // The Milky Way size is chosen once, from the starting tier.
-    const small = TIERS[startingTier(store)].milkyWay === '2k';
+    // The shaders need only the small star file, so they compile while the pictures download (Post.tsx).
+    void loadStars().then((stars) => setData({ stars }));
     // The signpost is part of the first frame (and of the poster taken from it), so wait for it.
-    void Promise.all([loadTerrain(), loadStars(), loadMilkyWay(store.uniforms.milkyWayMap, small), loadSignpost(card)]).then(
-      ([terrain, stars]) => setData({ terrain, stars }),
+    const portrait = window.innerWidth / window.innerHeight < PORTRAIT_BELOW;
+    void Promise.all([loadMilkyWay(store.uniforms.milkyWayMap), loadSignpost(card), loadPictures(store.uniforms, portrait)]).then(
+      () => (store.load.pictures = true),
     );
   }, [store, card]);
   // The live Kp (SKY-4), once per visit, in parallel with the data; the aurora eases to it.
@@ -99,6 +111,7 @@ export default function Scene({ alt }: SceneProps) {
     void fetchKp().then((kp) => {
       if (!current) return;
       if (kp !== null) store.look.kp = kp;
+      store.load.kpKnown = true;
       announceKp(kp);
     });
     return () => {
@@ -111,7 +124,8 @@ export default function Scene({ alt }: SceneProps) {
     <div className="scene" role="img" aria-label={alt}>
       <Canvas
         gl={async (props) => {
-          const renderer = new WebGPURenderer({ ...(props as object), antialias: true });
+          // No multisampling: it only smooths the edges of shapes, and every edge here is in a picture.
+          const renderer = new WebGPURenderer({ ...(props as object), antialias: false });
           try {
             await renderer.init();
           } catch (e) {
@@ -119,13 +133,15 @@ export default function Scene({ alt }: SceneProps) {
             window.dispatchEvent(new Event(SCENE_FAILED));
             throw e;
           }
+          const gpu = (renderer.backend as { device?: GPUDevice }).device?.adapterInfo;
+          if (!store.params.quality && !store.params.deterministic && isBuiltInIntel(gpu)) setTier('low');
           store.stats.backend = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2';
           return renderer;
         }}
         camera={{ near: 5, far: 90000, fov: 42 }}
         dpr={pixelRatio(tier, window.devicePixelRatio)}
       >
-        {data && <World store={store} terrain={data.terrain} catalogue={data.stars} card={card.mesh} tier={tier} onTier={setTier} />}
+        {data && <World store={store} catalogue={data.stars} card={card.mesh} tier={tier} onTier={setTier} />}
       </Canvas>
       {store.params.perf && <PerfOverlay stats={store.stats} />}
       {TuningPanel && (
@@ -139,7 +155,6 @@ export default function Scene({ alt }: SceneProps) {
 
 interface WorldProps {
   store: SceneStore;
-  terrain: Terrain;
   catalogue: Star[];
   /** The signpost card, placed in front of the camera every frame. */
   card: Mesh;
@@ -158,13 +173,11 @@ const SKY_DISTANCE = 20000;
 const SKY_CORNERS = [
   [-1, 1],
   [1, 1],
-  [1, -1],
   [-1, -1],
-] as const;
+] as const; // top left, top right, bottom left
 const restSky = new Euler();
 const restQuat = new Quaternion();
 const restPos = new Vector3();
-const inCamera = new Vector3();
 const turnQuat = new Quaternion();
 const turnAxis = new Vector3();
 /** Parallax at full offset: metres of camera shift, and degrees of turn. */
@@ -176,16 +189,17 @@ function directionThrough(camera: PerspectiveCamera, x: number, y: number, out: 
   return out.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
 }
 
-function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
+function World({ store, catalogue, card, tier, onTier }: WorldProps) {
   const u = store.uniforms;
   const settings = TIERS[tier];
   const ribbons = Math.min(store.look.aurora.ribbons, settings.ribbons);
-  const extra = Math.round(store.look.stars.extra * settings.extraStars);
+  const extra = store.look.stars.extra;
   const sky = useMemo(() => buildSky(u, ribbons), [u, ribbons]);
-  const ground = useMemo(() => buildTerrain(terrain, u), [terrain, u]);
-  const lakes = useMemo(() => buildLakes(terrain, u, settings.reflection), [terrain, u, settings.reflection]);
-  const stars = useMemo(() => buildStars(catalogue, extra, store.params.seed, u), [catalogue, extra, store.params.seed, u]);
-  const frames = useRef(0);
+  const ground = useMemo(() => buildGround(u), [u]);
+  const lakes = useMemo(() => buildLakes(u), [u]);
+  const stars = useMemo(() => buildStars(catalogue, extra, store.params.seed, u, skyTime(store.params.time, store.look.heroTime, LOOK.heroTime)), [catalogue, extra, store, u]);
+  const load = useRef({ waited: 0, calm: 0, arrived: store.frozen ? 1 : 0, since: 0 });
+  const moon = useRef<MoonState | null>(null);
   const appliedTime = useRef('');
   const appliedMoon = useRef('');
   const shownKp = useRef(store.look.kp);
@@ -224,30 +238,38 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
     // The moon's phase is real (SKY-3): ?moon=, then ?t=, then the clock. It stands at the look's
     // composed spot, its lit side as the real sun lights it.
     const mt = moonTime(store.params.moonTime, store.params.time, Date.now()).getTime();
-    const spot = store.look.moon;
-    const moonKey = `${mt}|${spot.altitude}|${spot.bearing}`;
+    const spot = compositionFor(store.look, size.width / size.height);
+    const moonKey = `${mt}|${spot.moonAltitude}|${spot.moonBearing}`;
     if (moonKey !== appliedMoon.current) {
       const m = moonAt(new Date(mt));
-      setMoon(u, composeMoon(m, spot.altitude, spot.bearing));
+      moon.current = composeMoon(m, spot.moonAltitude, spot.moonBearing);
+      setMoon(u, moon.current, load.current.arrived);
       appliedMoon.current = moonKey;
       const before = getView().moon?.phase;
       getView().moon = { phase: m.phase, illuminated: m.illuminated, altitude: m.altitude };
       if (m.phase !== before) window.dispatchEvent(new Event(SKY_STATE));
     }
-    // The aurora eases to a new Kp over a few seconds (the live value arriving), or jumps when frozen.
+    // The moon, its light and the aurora arrive once the scene shows. A late frame can't make them jump.
+    const ld = load.current;
+    if (store.load.live && ld.arrived < 1) {
+      ld.since += Math.min(delta, 0.05);
+      const s = Math.min(1, Math.max(0, (ld.since - ARRIVE_AFTER) / ARRIVE));
+      ld.arrived = s * s * (3 - 2 * s);
+      if (moon.current) setMoon(u, moon.current, ld.arrived);
+      setAurora(u, shownKp.current, ld.arrived);
+    }
+    // The aurora eases to a new Kp over a few seconds (the live value arriving late), or jumps when
+    // frozen or before the scene shows.
     const kpTarget = store.look.kp;
     if (Math.abs(kpTarget - shownKp.current) > 1e-3) {
-      shownKp.current = store.frozen ? kpTarget : shownKp.current + (kpTarget - shownKp.current) * (1 - Math.exp(-delta / 1.5));
-      setAurora(u, shownKp.current);
+      shownKp.current = store.frozen || !store.load.live ? kpTarget : shownKp.current + (kpTarget - shownKp.current) * (1 - Math.exp(-delta / 1.5));
+      setAurora(u, shownKp.current, ld.arrived);
     }
 
     // Place the camera for this composition (landscape or portrait).
     const c = compositionFor(store.look, size.width / size.height);
-    const ex = store.look.terrain.exaggeration;
-    const base = u.exaggerationBase.value;
-    const groundY = (heightAt(terrain, c.east, c.north) - base) * ex + base;
     const p = gridToWorld(c.east, c.north);
-    camera.position.set(p.x, groundY + c.height, p.z);
+    camera.position.set(p.x, CAMERA_GROUND + c.height, p.z);
     // Bearing is clockwise from north; three.js yaw is counter-clockwise from -z (north).
     camera.rotation.set(c.pitch * DEG, -c.yaw * DEG, 0, 'YXZ');
     u.auroraAzimuth.value = c.auroraAzimuth * DEG;
@@ -255,6 +277,8 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
     u.auroraBase.value = c.auroraBase * DEG;
     const aspect = size.width / size.height;
     sky.position.copy(camera.position);
+    ground.position.copy(camera.position);
+    u.eye.value.copy(camera.position);
 
     // The signpost card: fixed in the world in front of the resting camera, so it covers the
     // composition's rectangle at rest and moves with everything else when the view moves.
@@ -342,18 +366,22 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
       restQuat.setFromEuler(restSky.set(c.skyPitch * DEG, -c.yaw * DEG, 0, 'YXZ'));
       const halfH = SKY_DISTANCE * Math.tan((c.fov * Math.PI) / 360);
       const halfW = halfH * aspect;
-      const quad: number[] = [];
-      let behind = false;
-      for (const [sx, sy] of SKY_CORNERS) {
-        scratch.set(sx * halfW, sy * halfH, -SKY_DISTANCE).applyQuaternion(restQuat).add(restPos);
-        if (inCamera.copy(scratch).applyMatrix4(camera.matrixWorldInverse).z >= 0) behind = true;
-        scratch.project(camera);
-        quad.push(((scratch.x + 1) / 2) * size.width, ((1 - scratch.y) / 2) * size.height);
-      }
-      view.onSky(behind ? null : quad);
+      // Three corners in the camera's frame give the whole flat region: it need not all be in front.
+      const [tl, tr, bl] = SKY_CORNERS.map(([sx, sy]) => {
+        scratch.set(sx * halfW, sy * halfH, -SKY_DISTANCE).applyQuaternion(restQuat).add(restPos).applyMatrix4(camera.matrixWorldInverse);
+        return [scratch.x, scratch.y, scratch.z] as const;
+      }) as [Corner, Corner, Corner];
+      const e = camera.projectionMatrix.elements;
+      view.onSky(skyMap(tl, tr, bl, e[0] ?? 1, e[5] ?? 1, size.width, size.height));
     }
 
-    if (++frames.current === 3) {
+    if (!store.load.live) {
+      if (!store.load.warm) return;
+      ld.waited += delta;
+      ld.calm = delta < CALM_FRAME ? ld.calm + 1 : 0;
+      const settled = (ld.calm >= CALM_FRAMES && store.load.kpKnown) || ld.waited > CALM_WAIT;
+      if (!settled && !store.params.deterministic) return;
+      store.load.live = true;
       window.__sceneReady = true;
       window.dispatchEvent(new Event(SCENE_READY));
     }
@@ -381,7 +409,7 @@ function World({ store, terrain, catalogue, card, tier, onTier }: WorldProps) {
       <primitive object={ground} />
       <primitive object={lakes} />
       <primitive object={card} />
-      <Post u={u} withBloom={settings.bloom} />
+      <Post store={store} withBloom={settings.bloom} />
     </>
   );
 }

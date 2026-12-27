@@ -10,7 +10,7 @@
  * - Keyboard (SN-5): focusing a link in the hidden list rings its star (or name) and shows its label.
  */
 import { getView } from '../scene/view';
-import { mapPoint } from './project';
+import { mapSky, mapSkyLine } from './project';
 
 export interface SkyControls {
   /** Called by the stage when the view's place changes; labels close when leaving the sky. */
@@ -46,11 +46,14 @@ export function initSky(root: HTMLElement, open: (href: string) => void): SkyCon
   let armed: HTMLElement | null = null;
   let pointerType = 'mouse';
 
+  // The page's own text over the sky: the key and the corner menu.
+  const bars = [...root.querySelectorAll<HTMLElement>('[data-key], [data-menu]')];
+
   // Follow the camera. Skipped on the ground (the layer is hidden) and when nothing moved.
   let last = '';
-  getView().onSky = (quad) => {
-    if (!quad || root.dataset.view === 'ground') return;
-    const key = quad.map((v) => v.toFixed(2)).join();
+  getView().onSky = (map) => {
+    if (root.dataset.view === 'ground') return;
+    const key = map.map((v) => v.toPrecision(7)).join();
     if (key === last) return;
     last = key;
     // Each point keeps its CSS place (percentages of the layer) and is moved from there by a
@@ -58,8 +61,12 @@ export function initSky(root: HTMLElement, open: (href: string) => void): SkyCon
     // direct visit starts flown in to a star.
     const width = layer.clientWidth;
     const height = layer.clientHeight;
+    // Flown in to a star, a name can end up under the key or the menu: it hides while it would. Never at
+    // rest, where the names are laid out clear of both.
+    const covered = getView().focus.zoom > 0 ? bars.map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0) : [];
     for (const { el, uv: [u = 0, v = 0], name } of points) {
-      let [x, y] = mapPoint(quad, u, v);
+      // Behind the camera: well off the screen.
+      let [x, y] = mapSky(map, u, v) ?? [-9999, -9999];
       // Names land on whole pixels, so their text stays crisp (and renders the same every time);
       // stars keep fractions so the lines still meet them.
       if (name) {
@@ -68,6 +75,11 @@ export function initSky(root: HTMLElement, open: (href: string) => void): SkyCon
         const half = el.offsetWidth / 2;
         if (x >= 0 && x <= width) x = Math.min(Math.max(x, half + 4), width - half - 4);
         [x, y] = [Math.round(x), Math.round(y)];
+        const tall = el.offsetHeight / 2;
+        el.classList.toggle(
+          'covered',
+          covered.some((r) => x + half > r.left && x - half < r.right && y + tall > r.top && y - tall < r.bottom),
+        );
       }
       // Through `translate`, after the CSS centring: a hovered star's `scale` would multiply an
       // offset set in `transform`, and zoomed in (a panel open) the offsets are large, so the
@@ -75,8 +87,7 @@ export function initSky(root: HTMLElement, open: (href: string) => void): SkyCon
       el.style.translate = `calc(-50% + ${(x - u * width).toFixed(2)}px) calc(-50% + ${(y - v * height).toFixed(2)}px)`;
     }
     for (const { el, uv: [u1 = 0, v1 = 0, u2 = 0, v2 = 0] } of lines) {
-      const [x1, y1] = mapPoint(quad, u1, v1);
-      const [x2, y2] = mapPoint(quad, u2, v2);
+      const [x1, y1, x2, y2] = mapSkyLine(map, u1, v1, u2, v2) ?? [-9999, -9999, -9999, -9999];
       el.setAttribute('x1', x1.toFixed(2));
       el.setAttribute('y1', y1.toFixed(2));
       el.setAttribute('x2', x2.toFixed(2));

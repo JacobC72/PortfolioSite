@@ -23,6 +23,7 @@ import {
   varying,
 } from 'three/tsl';
 import { moonLight } from './moon';
+import { starlight } from './sky';
 import type { Uniforms } from './uniforms';
 
 /** Distance at which stars are drawn: inside the sky dome, beyond all terrain. */
@@ -45,8 +46,11 @@ export function starNodes(u: Uniforms) {
   const vertexNode = vec4(clip.xy.add(offset), clip.zw);
 
   // Brightness from magnitude, softened (true flux would make faint stars vanish): a star
-  // 1 magnitude fainter is ~1.4× dimmer instead of 2.5×.
-  const flux = clamp(exp2(mag.sub(1.5).mul(-0.45)), 0, 2.5);
+  // 1 magnitude fainter is ~1.5× dimmer instead of 2.5×. Steep enough that, as in a photo, a few
+  // stars stand out and most are only just there.
+  const flux = clamp(exp2(mag.sub(1.5).mul(-0.6)), 0, 2.5);
+  // The faint stars thin out behind the Milky Way's dust, so its dark lanes stay dark.
+  const dust = mix(float(1), mix(float(0.25), float(1), starlight(u, world)), smoothstep(5, 7, mag));
   // Twinkle: stronger low in the sky (more air), seeded per star, frozen with animation time.
   const elevation = world.y;
   const scint = u.twinkle.mul(mix(float(1), float(0.25), clamp(elevation, 0, 1)));
@@ -57,13 +61,13 @@ export function starNodes(u: Uniforms) {
   const moonWash = float(1).sub(moonLight(u).mul(u.moonDim).mul(smoothstep(1.5, 5, mag)));
   // Stars behind the moon's disc are hidden by it (the stars are drawn after the sky dome).
   const cosMoon = dot(world, u.moonDirection);
-  const unhidden = smoothstep(u.moonSize.mul(1.1).cos(), u.moonSize.mul(0.9).cos(), cosMoon).oneMinus();
+  const unhidden = smoothstep(u.moonSize.mul(1.1).cos(), u.moonSize.mul(0.9).cos(), cosMoon).mul(u.moonShown).oneMinus();
 
   const c = varying(corner);
   const r2 = dot(c, c);
   const disc = exp(r2.mul(-5)).mul(smoothstep(1, 0.6, r2));
   // starBoost rises as the view lifts to the sky: the eyes adjusting to the dark.
-  const brightness = varying(flux.mul(twinkle).mul(extinction).mul(moonWash).mul(unhidden).mul(u.starBrightness).mul(u.starBoost));
+  const brightness = varying(flux.mul(dust).mul(twinkle).mul(extinction).mul(moonWash).mul(unhidden).mul(u.starBrightness).mul(u.starBoost));
   const colorNode = varying(tint).mul(brightness).mul(disc);
 
   return { vertexNode, colorNode };

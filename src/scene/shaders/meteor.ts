@@ -1,14 +1,25 @@
 /**
  * The shooting star in the sky dome (SKY-6): a thin streak along the great circle between its
  * path's ends, brightest at the head with a fading trail behind it. Drawn in the dome like the
- * moon, so it costs no extra draw call and the lake reflects it. Nothing when meteorGain is 0.
+ * moon, so it costs no extra draw call and the lake reflects it. When meteorGain is 0 (nearly
+ * always) the sums are skipped.
  */
-import { acos, atan, cross, dot, exp, float, normalize, smoothstep } from 'three/tsl';
+import { acos, atan, cross, dot, exp, float, Fn, If, normalize, smoothstep, vec3 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import type { Uniforms } from './uniforms';
 
 /** The shooting star's light seen along a unit world direction. */
 export function meteorColor(u: Uniforms, direction: Node<'vec3'>) {
+  return Fn(() => {
+    const result = vec3(0).toVar();
+    If(u.meteorGain.greaterThan(0), () => {
+      result.assign(streak(u, direction));
+    });
+    return result;
+  })();
+}
+
+function streak(u: Uniforms, direction: Node<'vec3'>) {
   const a = u.meteorStart;
   const b = u.meteorEnd;
   // The path's plane, and a frame in it: angles along the path are measured from its start.

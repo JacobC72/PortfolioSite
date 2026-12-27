@@ -43,7 +43,7 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
     main && (
       <picture class="cutout" data-sign-cutout aria-hidden="true">
         <source media="(orientation: portrait)" srcset="/poster/sign-portrait.webp" />
-        <img src="/poster/sign-landscape.webp" alt="" decoding="async" fetchpriority="high" />
+        <img src="/poster/sign-landscape.webp" alt="" decoding="sync" fetchpriority="high" />
       </picture>
     )
   }

@@ -62,12 +62,30 @@ export interface PathStop {
 
 /** Magnitudes of Path's stars: main stops bright, minor ones (societies, short courses) faint. */
 export const PATH_MAGNITUDE = { main: 2, minor: 4 } as const;
-/** Path's stars zigzag between these heights in its box, so the line reads as a route. */
-const PATH_ROWS = [0.3, 0.7] as const;
+/**
+ * Path's line in its box, after Aries: a long gentle rise, then a hook down at the
+ * end. The stops are spread evenly along it, so a new one keeps the shape.
+ */
+const PATH_SHAPE = [
+  [0, 0.5],
+  [0.3, 0.2],
+  [0.58, 0.02],
+  [0.8, 0.14],
+  [0.93, 0.5],
+  [1, 1],
+] as const;
+
+/** The point a fraction `t` of the way along PATH_SHAPE. */
+function pathPoint(t: number): [number, number] {
+  const at = t * (PATH_SHAPE.length - 1);
+  const i = Math.min(PATH_SHAPE.length - 2, Math.floor(at));
+  const [a, b] = [PATH_SHAPE[i] ?? PATH_SHAPE[0], PATH_SHAPE[i + 1] ?? PATH_SHAPE[0]];
+  return [a[0] + (b[0] - a[0]) * (at - i), a[1] + (b[1] - a[1]) * (at - i)];
+}
 
 /**
  * SN-7: Path as its own constellation. Path stops have no sky fields, so they are placed here:
- * left to right by start date, evenly spaced across the box, alternating high and low. The
+ * left to right by start date, spread along the shape of Aries. The
  * default date-order lines then join them as one route.
  */
 export function pathEntries(stops: readonly PathStop[]): SkyEntry[] {
@@ -80,7 +98,7 @@ export function pathEntries(stops: readonly PathStop[]): SkyEntry[] {
     constellation: 'path',
     status: 'shipped',
     magnitude: s.minor ? PATH_MAGNITUDE.minor : PATH_MAGNITUDE.main,
-    skyPosition: [sorted.length === 1 ? 0.5 : i / (sorted.length - 1), PATH_ROWS[i % 2] ?? 0.5],
+    skyPosition: sorted.length === 1 ? [0.5, 0.5] : pathPoint(i / (sorted.length - 1)),
     date: s.start,
   }));
 }

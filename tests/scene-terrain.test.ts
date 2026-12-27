@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { decodeTerrain, gridToWorld, heightAt, WORLD_ORIGIN, type TerrainMeta } from '../src/scene/data/terrain';
+import { CAMERA_GROUND, decodeTerrain, gridToWorld, heightAt, LAKES, WORLD_ORIGIN, type TerrainMeta } from '../src/scene/data/terrain';
 import { compositionFor, LOOK } from '../src/scene/look';
 
-const meta = JSON.parse(readFileSync('public/scene/terrain.json', 'utf8')) as TerrainMeta;
-const bin = readFileSync('public/scene/terrain.bin');
+const meta = JSON.parse(readFileSync('scripts/data/terrain/terrain.json', 'utf8')) as TerrainMeta;
+const bin = readFileSync('scripts/data/terrain/terrain.bin');
 const terrain = decodeTerrain(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength), meta);
 
 describe('terrain data (LS-2, OS Terrain 50)', () => {
@@ -40,6 +40,19 @@ describe('terrain data (LS-2, OS Terrain 50)', () => {
       expect(c.east).toBeLessThan(meta.east0 + meta.cols * meta.cell);
       const ground = heightAt(terrain, c.east, c.north);
       expect(ground).toBeGreaterThan(glaslyn?.level ?? Infinity);
+      expect(ground, 'the height the scene uses, and ground.py drew from').toBeCloseTo(CAMERA_GROUND, 2);
+    }
+  });
+
+  it('gives the scene the lakes of the grid', () => {
+    for (const lake of LAKES) {
+      const known = meta.lakes.find((l) => l.name === lake.name);
+      expect(lake.level).toBe(known?.level);
+      const cells = [...terrain.mask.keys()].filter((k) => terrain.mask[k] === known?.id);
+      const east = cells.map((k) => meta.east0 + (k % meta.cols) * meta.cell);
+      const north = cells.map((k) => meta.north0 + Math.floor(k / meta.cols) * meta.cell);
+      expect([Math.min(...east), Math.max(...east) + meta.cell]).toEqual([lake.east0, lake.east1]);
+      expect([Math.min(...north), Math.max(...north) + meta.cell]).toEqual([lake.north0, lake.north1]);
     }
   });
 });

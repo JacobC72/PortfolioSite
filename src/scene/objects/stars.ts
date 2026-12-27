@@ -7,13 +7,16 @@ import {
   Mesh,
   MeshBasicNodeMaterial,
 } from 'three/webgpu';
+import { apply, eqjToWorld } from '../astro/coords';
 import { faintStars, starColour, type Star } from '../data/stars';
 import { streamFor } from '../random';
 import { starNodes } from '../shaders/stars';
 import type { Uniforms } from '../shaders/uniforms';
 
-export function buildStars(catalogue: Star[], extra: number, seed: number, u: Uniforms): Mesh {
-  const stars = catalogue.concat(faintStars(extra, seed));
+export function buildStars(catalogue: Star[], extra: number, seed: number, u: Uniforms, date: Date): Mesh {
+  // Only the stars that are up: the sky is one fixed night, and half of them are below the horizon.
+  const toWorld = eqjToWorld(date);
+  const stars = catalogue.concat(faintStars(extra, seed)).filter((s) => apply(toWorld, s.dir)[1] > -0.02);
   const n = stars.length;
   const dir = new Float32Array(n * 3);
   const mag = new Float32Array(n);

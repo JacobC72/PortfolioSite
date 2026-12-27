@@ -1,4 +1,4 @@
-// Builds public/scene/terrain.bin and terrain.json from OS Terrain 50 (LS-2).
+// Builds scripts/data/terrain/terrain.bin and terrain.json from OS Terrain 50 (LS-2).
 //
 // Downloads the GB ASCII grid once into data/raw/ (162 MB, gitignored), checks its MD5,
 // extracts only the 10 km tiles around Yr Wyddfa, crops a window, and writes:
@@ -15,7 +15,7 @@ import { CELL, RAW, readWindow } from './os-terrain.mjs';
 
 const PRODUCT = 'https://api.os.uk/downloads/v1/products/Terrain50/downloads';
 const FORMAT = 'ASCII Grid and GML (Grid)';
-const OUT = 'public/scene';
+const OUT = 'scripts/data/terrain'; // not sent to visitors: ground.py draws from it
 
 // Crop window in OS grid metres (cell corners). The camera stands near SH 635 545 looking
 // west, so the window reaches 19 km west (Nantlle ridge and beyond) and 8 km either side.

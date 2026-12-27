@@ -31,3 +31,6 @@ docs/reference/
 # only the cut-out public/scene/signpost.webp is committed.
 docs/signpost/
 .lighthouseci/
+
+# Python caches (scripts/data/*.py)
+__pycache__/
