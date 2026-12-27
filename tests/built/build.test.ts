@@ -96,6 +96,16 @@ describe('the built site', () => {
     expect(page?.title).toMatch(/^.+ · Academic\/Research Projects · Jacob Crossley$/);
   });
 
+  it('lists the projects in their chosen order, then newest first', () => {
+    const html = pages.find((p) => p.file === 'plain/projects.html')?.html ?? '';
+    expect([...html.matchAll(/<article id="projects-([\w-]+)"/g)].map((m) => m[1])).toEqual([
+      'invoice-product-code-resolver',
+      'this-website',
+      'learning-tool',
+      'ai-vs-goldfish',
+    ]);
+  });
+
   it('gives each featured activity a page under its hobby, titled with it (BW-2)', () => {
     const activities = indexed.filter((p) => /^hobbies\/[^/]+\/[^/]+\.html$/.test(p.file));
     expect(activities.map((p) => p.file).sort()).toEqual([

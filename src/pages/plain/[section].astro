@@ -27,10 +27,11 @@ const siteEntry = await getEntry('site', 'site');
 if (!siteEntry) throw new Error('src/content/site.yaml is missing');
 const site = siteEntry.data;
 
-/** The item without its own list of links (its activities follow in full). A Path stop's role reads
- * under its name, so that only the dates sit in the left column. */
+/** The item without its list of activities (they follow in full). A Path stop's role reads under its
+ * name, so that only the dates sit in the left column. A demo's other links sit beside its button. */
 function plainView(item: Item) {
   const v = { ...itemView(site, item), entries: [] };
+  if (v.demo?.live) return { ...v, demo: { ...v.demo, links: v.links }, links: [] };
   return item.collection === 'path' ? { ...v, context: undefined, summary: v.context } : v;
 }
 

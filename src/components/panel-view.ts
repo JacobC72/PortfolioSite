@@ -45,7 +45,7 @@ export interface PageView {
   when?: string | undefined;
   summary?: string | undefined;
   /** A build's demo, shown first (PG-1): a video with its accessible name, and/or a live link. */
-  demo?: { video?: string | undefined; poster?: string | undefined; videoLabel: string; live?: { label: string; href: string } } | undefined;
+  demo?: { video?: string | undefined; poster?: string | undefined; videoLabel: string; live?: { label: string; href: string }; links?: { label: string; href: string }[] } | undefined;
   metrics: { label: string; value: string }[];
   /** A hobby's figures in titled groups (all time, this year), and when they run to (BW-1). */
   figureGroups?: FigureGroup[];

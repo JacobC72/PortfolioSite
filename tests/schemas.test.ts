@@ -31,7 +31,13 @@ describe('project schema: the demo (PG-1)', () => {
     expect(projectSchema.safeParse(project).success).toBe(true);
     expect(withDemo({ video: '/demos/app.mp4', poster: '/demos/app.avif' }).success).toBe(true);
     expect(withDemo({ url: 'https://example.com' }).success).toBe(true);
+    expect(withDemo({ url: '/projects/invoice-codes' }).success).toBe(true);
     expect(withDemo({ video: '/demos/app.webm', url: 'https://example.com' }).success).toBe(true);
+  });
+
+  it('takes a place in its section, from 1', () => {
+    expect(projectSchema.safeParse({ ...project, order: 1 }).success).toBe(true);
+    expect(projectSchema.safeParse({ ...project, order: 0 }).success).toBe(false);
   });
 
   it.each([
@@ -39,6 +45,8 @@ describe('project schema: the demo (PG-1)', () => {
     ['a video outside public/demos', { video: '/app.mp4' }],
     ['a poster without a video', { url: 'https://example.com', poster: '/demos/app.avif' }],
     ['an http URL', { url: 'http://example.com' }],
+    ['a site page with a trailing slash', { url: '/projects/invoice-codes/' }],
+    ['another site without https', { url: '//example.com' }],
   ])('rejects %s', (_name, demo) => {
     expect(withDemo(demo).success).toBe(false);
   });
@@ -140,7 +148,8 @@ describe('site schema', () => {
     links: { email: 'a@b.co', linkedin: '', github: '' },
     contact: { email: 'e', linkedin: 'l', github: 'g' },
     menu: { label: 'Menu', navLabel: 'Site', about: 'About', plainView: 'Plain view', back: 'Back' },
-    welcome: { heading: 'h', choose: 'c', plain: { title: 'p', text: 't' }, creative: { title: 'c', text: 't' } },
+    portrait: { alt: 'a' },
+    welcome: { greeting: 'g', heading: 'h', choose: 'c', plain: { title: 'p', text: 't' }, creative: { title: 'c', text: 't' } },
     plain: { title: 't', description: 'd', skip: 's', contents: 'c', back: 'b' },
     scene: { alt: 'A night sky over a mountain', unsupported: 'Your browser cannot show the scene' },
     nightPage: { title: 't', description: 'd' },

@@ -47,6 +47,8 @@ const star = z.object({
    * (status forming) without an end shows as "date – Present". */
   end: z.union([yearMonth, z.literal('present')]).optional(),
   tags: z.array(z.string().min(1)).default([]),
+  /** Its place in its section's lists, 1 first. Items without one follow, newest first. */
+  order: z.number().int().positive().optional(),
 });
 
 export const researchSchema = star.extend({
@@ -61,12 +63,13 @@ export const researchSchema = star.extend({
 });
 
 /** A build's demo, shown at the top of its page: a short video (a file in
- * public/demos/, with an optional poster still) or a live demo's URL, or both. */
+ * public/demos/, with an optional poster still) or a live demo's URL (https, or a page of this site
+ * such as /projects/invoice-codes), or both. */
 const demo = z
   .object({
     video: z.string().regex(/^\/demos\/[\w-]+\.(mp4|webm)$/, 'A video in public/demos/, e.g. /demos/app.mp4').optional(),
     poster: z.string().regex(/^\/demos\/[\w-]+\.(avif|webp|jpg|png)$/, 'A still in public/demos/').optional(),
-    url: z.string().regex(/^https:\/\/\S+$/, 'Links must be https URLs').optional(),
+    url: z.string().regex(/^(https:\/\/\S+|(\/[\w-]+)+)$/, 'An https URL, or a page of this site with no trailing slash').optional(),
   })
   .refine((d) => d.video !== undefined || d.url !== undefined, { message: 'A demo needs a video or a url' })
   .refine((d) => d.poster === undefined || d.video !== undefined, { message: 'A poster belongs to a video', path: ['poster'] });
@@ -207,11 +210,15 @@ export const siteSchema = z.object({
   }),
   /** The opening page: a choice of two views, each a box with a title and a line. */
   welcome: z.object({
+    /** The page's main heading, over the welcome line. */
+    greeting: z.string().min(1),
     heading: z.string().min(1),
     choose: z.string().min(1),
     plain: z.object({ title: z.string().min(1), text: z.string().min(1) }),
     creative: z.object({ title: z.string().min(1), text: z.string().min(1) }),
   }),
+  /** The text alternative of the portrait on the opening page and the plain view. */
+  portrait: z.object({ alt: z.string().min(1) }),
   /** PG-4: the plain view, /plain: the whole site in tabs, with no 3D. */
   plain: z.object({
     title: z.string().min(1),

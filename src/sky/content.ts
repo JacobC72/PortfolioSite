@@ -109,6 +109,9 @@ async function readItems(): Promise<Item[]> {
   ];
 }
 
+/** An item's chosen place in its section, if it has one; the rest come after. */
+const itemOrder = (item: Item) => (item.collection === 'path' ? undefined : item.entry.data.order) ?? Infinity;
+
 /** sky.yaml's constellations in the sections' order (constellationIds): the loader sorts by id. */
 async function readConstellations(): Promise<Record<string, Constellation>> {
   const entries = await getCollection('sky');
@@ -153,11 +156,13 @@ async function readSections(): Promise<Section[]> {
       id: id as ConstellationId,
       label: c.label,
       description: c.description,
-      // Newest first; undated items (hobbies) as they sit in the sky, left to right.
+      // Chosen places first (order), then newest first; undated items (hobbies) as they sit in the sky, left to right.
       items: all
         .filter((i) => i.collection === id)
         .sort(
           (a, b) =>
+            // Two items without a place are equal: Infinity - Infinity is NaN, which is falsy.
+            itemOrder(a) - itemOrder(b) ||
             (itemDate(b) ?? '').localeCompare(itemDate(a) ?? '') ||
             (x.get(itemHref(a.collection, a.entry.id)) ?? 0) - (x.get(itemHref(b.collection, b.entry.id)) ?? 0),
         ),

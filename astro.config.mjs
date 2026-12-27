@@ -38,7 +38,11 @@ export default defineConfig({
   integrations: [
     mdx(),
     react(),
-    sitemap({ filter: (page) => !page.includes('/lookdev') }),
+    sitemap({
+      filter: (page) => !page.includes('/lookdev'),
+      // The invoice demo is static files in public/, which the integration doesn't see.
+      customPages: ['https://jacobcrossley.co.uk/projects/invoice-codes'],
+    }),
     {
       // `client:interaction`: content pages start the scene on the first input (src/scene/interaction-directive.ts).
       name: 'client-interaction',

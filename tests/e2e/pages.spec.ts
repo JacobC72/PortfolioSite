@@ -312,7 +312,12 @@ test.describe('templates @pages', () => {
 test.describe('opening page and plain view @pages', () => {
   test('the opening page offers the two views, each box a link', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toHaveText("Hi, I'm Jacob");
+    // The portrait has loaded, and nothing runs off the side.
+    const portrait = page.locator('main img');
+    await expect(portrait).toHaveAttribute('alt', /Jacob/);
+    expect(await portrait.evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect(await page.locator('main a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(['/plain', '/night']);
     expect(await page.locator('canvas, script[src], script[type="module"]').count()).toBe(0);
     // The whole box is the button: click a corner, away from the words.
@@ -363,12 +368,35 @@ test.describe('opening page and plain view @pages', () => {
   });
 });
 
+test.describe('the invoice demo @pages', () => {
+  // Static files in public/projects/invoice-codes/, served without a trailing slash: every file must load.
+  test('opens from its project, replays an invoice, and leads back', async ({ page }) => {
+    const problems: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+    page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+    await page.goto('/plain/projects');
+    const item = page.locator('#projects-invoice-product-code-resolver');
+    await expect(item.locator('a[href="https://github.com/JacobC72/InvoiceDescriptionClassifier"]')).toBeVisible();
+    await item.locator('a[href="/projects/invoice-codes"]').click();
+    await expect(page).toHaveURL(/\/projects\/invoice-codes$/);
+    await page.locator('#run').click();
+    await expect(page.locator('#reset')).toBeVisible();
+    await expect(page.locator('#status')).toHaveText('5 coded, 2 for you to review, 1 with no match');
+    await page.locator('.options button').first().click();
+    await expect(page.locator('#status')).toHaveText('5 coded, 1 for you to review, 1 with no match');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.locator('a.back').click();
+    await expect(page).toHaveURL(/\/plain\/projects$/);
+    expect(problems).toEqual([]);
+  });
+});
+
 test.describe('accessibility @pages', () => {
   // axe (the engine behind Lighthouse's accessibility audit) on the plain view, About and a
   // research page with the scene live: nothing serious or critical.
-  for (const path of ['/', '/plain', '/plain/research', '/plain/hobbies', '/about', '/research/multimodal-rag']) {
+  for (const path of ['/', '/plain', '/plain/research', '/plain/projects', '/plain/hobbies', '/projects/invoice-codes', '/about', '/research/multimodal-rag']) {
     test(`axe finds no serious problems on ${path}`, async ({ page }) => {
-      if (path === '/' || path.startsWith('/plain')) await page.goto(path);
+      if (path === '/' || path.startsWith('/plain') || path === '/projects/invoice-codes') await page.goto(path);
       else await open(page, path);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');

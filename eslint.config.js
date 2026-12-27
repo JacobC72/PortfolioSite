@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   // playwright-report/ and test-results/ hold one-off scripts and test output (gitignored).
-  { ignores: ['dist/', '.astro/', 'node_modules/', 'playwright-report/', 'test-results/'] },
+  // public/projects/ holds the invoice demo, copied as it is from its own repository.
+  { ignores: ['public/projects/', 'dist/', '.astro/', 'node_modules/', 'playwright-report/', 'test-results/'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   astro.configs.recommended,

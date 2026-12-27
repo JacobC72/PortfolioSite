@@ -26,7 +26,8 @@ menu:
   back: Back
 # The opening page: a choice of two views.
 welcome:
-  heading: Welcome to my portfolio site
+  greeting: Hi, I'm Jacob
+  heading: Welcome to my portfolio site.
   choose: Please choose a view.
   plain:
     title: Plain View
@@ -34,6 +35,8 @@ welcome:
   creative:
     title: Creative View
     text: The same work, set in a night sky over Yr Wyddfa. An experiment in 3D design, built with Claude.
+portrait:
+  alt: Portrait of Jacob, drawn in coloured triangles
 plain:
   title: Jacob Crossley · Plain View
   description: "[Placeholder]"
@@ -90,7 +93,7 @@ panel:
     live: Live site
   demo:
     video: Demo video
-    live: Try the live demo
+    live: Try the demo
   explainer:
     label: Explainer
     fallback: This explainer is interactive. Open this page with JavaScript on to try it.

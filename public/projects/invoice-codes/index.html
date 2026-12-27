@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice code finder · Jacob Crossley</title>
+<meta name="description" content="Turns hand-typed invoice lines into supplier product codes, and says when it isn't sure. An interactive demo with recorded answers.">
+<link rel="canonical" href="https://jacobcrossley.co.uk/projects/invoice-codes">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Invoice code finder · Jacob Crossley">
+<meta property="og:description" content="Turns hand-typed invoice lines into supplier product codes, and says when it isn't sure. An interactive demo with recorded answers.">
+<meta property="og:url" content="https://jacobcrossley.co.uk/projects/invoice-codes">
+<meta property="og:image" content="https://jacobcrossley.co.uk/og/projects.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Full paths: the site serves this page without a trailing slash, so relative ones would miss the folder. -->
+<link rel="icon" href="/projects/invoice-codes/icon.svg">
+<link rel="stylesheet" href="/projects/invoice-codes/style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <a class="back" href="/plain/projects">Back to my portfolio</a>
+      <h1>Messy invoice lines in, product codes out</h1>
+      <p>At a UK door supplier, staff typed what they sold in their own words, not by product code.
+        So nobody could say which doors were selling, or what was left in stock.</p>
+      <p>This project reads each line, finds the matching product among 3,822 catalogue entries, and says so when it
+        isn't sure.</p>
+      <a class="button light" href="#demo">Try it on an invoice</a>
+    </div>
+    <svg viewBox="0 0 300 330" role="img" aria-label="A panelled door with a product code tag on its handle">
+      <path style="fill:var(--door-dark)" d="M42 8h216v322H42z"/>
+      <path fill="#fff" d="M54 20h192v310H54z"/>
+      <path style="fill:var(--track)" d="M236 20h10v310h-10z"/>
+      <g style="fill:var(--line)"><path d="M78 44h62v116H78zM156 44h62v116h-62zM78 184h62v120H78zM156 184h62v120h-62z"/></g>
+      <g style="fill:var(--page)"><path d="M84 50h56v110H84zM162 50h56v110h-56zM84 190h56v114H84zM162 190h56v114h-56z"/></g>
+      <path style="fill:var(--muted)" d="M64 164h9v26h-9z"/>
+      <path style="fill:var(--soft)" d="M66 172h26v7H66z"/>
+      <path fill="none" style="stroke:var(--door-dark)" stroke-width="2" d="M86 178q2 14 14 20"/>
+      <g transform="rotate(7 100 200)">
+        <path style="fill:var(--tag)" d="M100 188h152a5 5 0 0 1 5 5v32a5 5 0 0 1-5 5H100l-15-21z"/>
+        <circle cx="99" cy="209" r="4" style="fill:var(--door)"/>
+        <text x="112" y="215" font-size="17" font-weight="700" style="fill:var(--ink)">WFSHAKER4P30</text>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<main>
+  <section class="wrap" aria-labelledby="how">
+    <h2 id="how">How to use it</h2>
+    <ol class="steps">
+      <li><strong>Pick an invoice.</strong> The descriptions are typed the way people really type them.</li>
+      <li><strong>Click Find codes.</strong> The Item column fills in, one line at a time.</li>
+      <li><strong>Check the answers.</strong> Choose from the options where it asks you to, and press
+        <span class="i" aria-hidden="true">i</span> to see why it answered that way.</li>
+    </ol>
+    <dl class="key">
+      <div><dt><span class="badge ASSIGN">ASSIGN</span></dt><dd>Sure enough to fill in the code</dd></div>
+      <div><dt><span class="badge REVIEW">REVIEW</span></dt><dd>A person picks from the closest products</dd></div>
+      <div><dt><span class="badge NO_MATCH">NO MATCH</span></dt><dd>No code fits, so it doesn't guess</dd></div>
+    </dl>
+  </section>
+
+  <section class="wrap" id="demo" aria-labelledby="demo-title">
+    <h2 id="demo-title">Try it</h2>
+    <div class="picker" id="picker" role="group" aria-label="Example invoices"></div>
+    <div class="invoice">
+      <div class="fields">
+        <div><span>To</span><b id="customer"></b></div>
+        <div><span>Invoice number</span><b id="number"></b></div>
+        <div><span>Issue date</span><b id="date"></b></div>
+      </div>
+      <div class="bar">
+        <button type="button" class="button" id="run">Find codes</button>
+        <button type="button" class="button plain" id="reset" hidden>Start again</button>
+        <p id="status" role="status"></p>
+      </div>
+      <table>
+        <thead><tr>
+          <th scope="col">Item</th><th scope="col">Description</th><th scope="col" class="n">Qty</th>
+          <th scope="col" class="n">Price</th><th scope="col" class="n">Amount</th>
+        </tr></thead>
+        <tbody id="lines"></tbody>
+      </table>
+      <dl class="totals">
+        <div><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+        <div><dt>VAT 20%</dt><dd id="vat"></dd></div>
+        <div class="total"><dt>Total</dt><dd id="total"></dd></div>
+      </dl>
+    </div>
+    <p class="note">The invoices, customers and prices are invented, but the doors are real products. The
+      answers are the system's real output, recorded once and replayed here. Live, a line takes about
+      4 seconds.</p>
+  </section>
+
+  <section class="wrap" aria-labelledby="works">
+    <h2 id="works">How it works</h2>
+    <ol class="steps">
+      <li><strong>Read.</strong> A language model (Claude Haiku) and a set of rules pull out the range,
+        size, finish, glazing and fire rating.</li>
+      <li><strong>Search.</strong> Keyword and fuzzy search find the closest products in the catalogue.</li>
+      <li><strong>Decide.</strong> The model picks one or says none fits. Its confidence and the search
+        score then decide between ASSIGN, REVIEW and NO MATCH.</li>
+    </ol>
+  </section>
+
+  <section class="wrap" aria-labelledby="results">
+    <h2 id="results">How well it does</h2>
+    <p>Measured once, on 153 real invoice lines it hadn't seen, against my first version, which used fuzzy
+      matching alone. The examples above were chosen to show each kind of answer, so they aren't a
+      measure of accuracy.</p>
+    <div class="chart">
+      <h3>Assigned codes that were right</h3>
+      <div class="row"><span>First version</span><i style="--v:52.6%"></i><b>52.6%</b></div>
+      <div class="row now"><span>This version</span><i style="--v:93.1%"></i><b>93.1%</b></div>
+      <h3>Lines coded without a person</h3>
+      <div class="row"><span>First version</span><i style="--v:88.2%"></i><b>88.2%</b></div>
+      <div class="row now"><span>This version</span><i style="--v:56.9%"></i><b>56.9%</b></div>
+    </div>
+    <p>It codes fewer lines and is right far more often. It still missed my target of 98%: 6 of the 87
+      codes it assigned were wrong. The version shown here also has one newer safety check, which that test
+      didn't cover.</p>
+    <p><a href="https://github.com/JacobC72/InvoiceDescriptionClassifier">Code and full results on GitHub</a></p>
+  </section>
+</main>
+<script src="/projects/invoice-codes/answers.js"></script>
+<script src="/projects/invoice-codes/app.js"></script>
+</body>
+</html>

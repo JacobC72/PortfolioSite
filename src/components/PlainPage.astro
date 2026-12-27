@@ -38,6 +38,7 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
   <a class="skip" href="#work">{copy.skip}</a>
   <div class="page">
     <header>
+      <img class="portrait" src="/portrait.webp" alt={site.portrait.alt} width="866" height="663" />
       <a class="back" href="/">{copy.back}</a>
       <h1>{site.name}</h1>
       {site.oneLiner && <p class="one-liner">{site.oneLiner}</p>}
@@ -97,12 +98,27 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
     top: 1rem;
   }
 
+  /* The portrait stands on the tabs, at the right. */
+  header {
+    position: relative;
+    padding-bottom: 1.6rem;
+  }
+
+  .portrait {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: 100%;
+  }
+
   .back {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
     padding: 0 1.1rem;
     border: 1px solid var(--ink);
+    border-radius: 6px;
     color: var(--ink);
     text-decoration: none;
   }
@@ -130,7 +146,7 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
     display: flex;
     flex-wrap: wrap;
     gap: 0 1.6rem;
-    margin: 0.4rem 0 1.6rem;
+    margin: 0.4rem 0 0;
     padding: 0;
     list-style: none;
   }
@@ -174,6 +190,15 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
     color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 0.25em;
+  }
+
+  /* The row's outer corners. */
+  .tabs li:first-child a {
+    border-radius: 6px 0 0 6px;
+  }
+
+  .tabs li:last-child a {
+    border-radius: 0 6px 6px 0;
   }
 
   .tabs [aria-current] {
@@ -256,6 +281,45 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
     max-width: none;
   }
 
+  /* Buttons: the demo filled, other links outlined. */
+  main :global(.demo) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  main :global(.links) {
+    gap: 0.6rem;
+  }
+
+  main :global(.demo a),
+  main :global(.links a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.3rem 1.2rem;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  main :global(.demo + .body) {
+    margin-top: 1.5rem;
+  }
+
+  main :global(.demo a.demo-live) {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  main :global(.demo a:hover),
+  main :global(.links a:hover) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
   footer {
     margin-top: 4rem;
     padding-top: 1rem;
@@ -279,6 +343,37 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
       padding: 0.4rem;
     }
 
+    .tabs li:nth-child(n) a {
+      border-radius: 0;
+    }
+
+    .tabs li:first-child a {
+      border-top-left-radius: 6px;
+    }
+
+    .tabs li:nth-child(2) a {
+      border-top-right-radius: 6px;
+    }
+
+    .tabs li:nth-last-child(2) a {
+      border-bottom-left-radius: 6px;
+    }
+
+    .tabs li:last-child a {
+      border-bottom-right-radius: 6px;
+    }
+
+    /* Beside the name, clear of the links. */
+    h1,
+    .contact {
+      max-width: 56%;
+    }
+
+    .portrait {
+      height: auto;
+      width: 42%;
+    }
+
     main :global(article) {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -299,6 +394,7 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
   @media print {
     .skip,
     .back,
+    .portrait,
     nav {
       display: none;
     }
