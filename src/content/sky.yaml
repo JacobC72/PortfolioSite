@@ -4,7 +4,7 @@
 # Each label is also the section's name in the key and the title of its page (/research …).
 research:
   label: Academic/Research Projects
-  description: "[Placeholder]"
+  description: "My research at Warwick and UCL, and what I've carried on with since."
   anchor: [0.3, 0.32]
   size: [0.2, 0.24]
   # The shape of Lyra: bright Vega (the dissertation), and the small slanted box hanging from it.
@@ -16,7 +16,7 @@ research:
     - [adaptive-modality-fusion, formality-bias]
 projects:
   label: Personal projects
-  description: "[Placeholder]"
+  description: "Things I've built to solve a problem or learn something new."
   # The Plough, upside down as it is on autumn evenings, so its handle can grow to the right.
   # Four projects make the pan. The next three are the handle: join each to the
   # one before, starting from learning-tool, at skyPosition x 1.53, 1.95, 2.3 and y 0.29, 0.15, -0.55
@@ -32,7 +32,7 @@ projects:
     - [learning-tool, ai-vs-goldfish]
 hobbies:
   label: Hobbies
-  description: "[Placeholder]"
+  description: "What I do away from work."
   anchor: [0.67, 0.635]
   size: [0.26, 0.19]
   # The shape of Cancer: an upside-down Y.
@@ -43,7 +43,7 @@ hobbies:
     - [swimming, spanish]
 learning:
   label: Learning
-  description: "[Placeholder]"
+  description: "Courses I've taken outside university."
   anchor: [0.24, 0.64]
   size: [0.14, 0.08]
 # Education and experience (SN-7): its stops are laid out by layout.ts, left to right by start
@@ -51,7 +51,7 @@ learning:
 # Set `hidden: true` to leave Path out of the sky.
 path:
   label: Path
-  description: "[Placeholder]"
+  description: "Where I've studied and worked so far."
   anchor: [0.54, 0.86]
   size: [0.72, 0.13]
 writing:

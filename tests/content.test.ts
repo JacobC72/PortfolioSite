@@ -121,9 +121,8 @@ describe('content files', () => {
 });
 
 /**
- * PG-1: research and build pages follow one section order. A file with no sections yet (a
- * nebula's stub) is exempt; one with sections has the template's, in order (extra ones, such as
- * the site's Credits, may follow). An explainer sits after "The problem" and before the approach.
+ * PG-1: research and build pages follow one section order. A page may leave sections out
+ * or add others, such as the site's Credits, but finished research has all three. An explainer sits after "The problem" and before the approach.
  */
 describe('page templates (PG-1, PG-2)', () => {
   const templates = {
@@ -149,8 +148,9 @@ describe('page templates (PG-1, PG-2)', () => {
       const name = `${dir}/${file.split(/[\\/]/).pop()}`;
       it(`${name} has its template's sections in order`, () => {
         const have = outline(file).filter((h) => h !== '<Explainer>');
-        if (have.length === 0) return;
-        expect(inOrder(have, want), `${name}: ${have.join(' → ')}`).toBe(true);
+        const finished = dir === 'research' && (frontMatter(file) as { status: string }).status === 'shipped';
+        const expected = finished ? want : want.filter((h) => have.includes(h));
+        expect(inOrder(have, expected), `${name}: ${have.join(' → ')}`).toBe(true);
       });
     }
   }

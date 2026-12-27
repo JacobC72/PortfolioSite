@@ -18,12 +18,14 @@ links: { report: "", code: "" }
 
 ## The problem
 
-[Placeholder]
+People with Type 1 diabetes need warning before their blood glucose goes dangerously low or high. A single wrong prediction could be dangerous, so it matters that the model says how sure it is. The data is also very personal, so gathering everyone's in one place is a risk. We wanted predictions that say how sure they are, trained on data that never leaves each person's device.
 
 ## Approach and key findings
 
-[Placeholder]
+This was a UCL group project. We predicted glucose 25 minutes ahead for 25 patients, using past readings, heart rate, steps, meals and insulin. My personal contribution was to propose the domain, build the first model and contribute to the infrastructure for the experiments. I also added much of the evaluation, including the check on clinical safety.
+
+Training the model to predict a range, rather than a point estimate, cut its average error by about 15%. We then trained it without pooling the data: each device learns from its own patient and shares only what the model has learned. The best version came within about 0.5 mg/dL of a model trained on everyone's data together, and 93% of its predictions fell in the clinically accurate zone.
 
 ## What I'd do next
 
-[Placeholder]
+I'd fine-tune the shared model for each person. People react differently to food and insulin, and models trained on a single patient weren't far behind despite having much less data. I'd also try conformal prediction, which gives reliable ranges without assuming the errors follow a normal distribution.

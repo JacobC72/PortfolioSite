@@ -105,6 +105,10 @@ describe('hobby, learning and activity schemas', () => {
   it('accepts an undated hobby, in Hobbies only', () => {
     expect(hobbySchema.safeParse(hobby).success).toBe(true);
     expect(hobbySchema.safeParse({ ...hobby, constellation: 'research' }).success).toBe(false);
+    // Its summary may be left out, but not empty.
+    const { summary: _summary, ...noSummary } = hobby;
+    expect(hobbySchema.safeParse(noSummary).success).toBe(true);
+    expect(hobbySchema.safeParse({ ...hobby, summary: '' }).success).toBe(false);
   });
 
   it('requires a course to say who runs it, and a date', () => {
@@ -185,11 +189,13 @@ describe('site schema', () => {
       longest: 'l',
       climb: 'c',
       time: 't',
+      movingTime: 'm',
       count: { hiking: 'hikes' },
       trail: { alt: '{title}: {figures}' },
     },
     credits: {
       terrain: 'Contains OS data © Crown copyright',
+      ground: 'Contains Welsh Government information, Open Government Licence v3.0',
       milkyWay: { text: 'Milky Way, adapted: ESA/Gaia/DPAC', licence: 'CC BY-SA 3.0 IGO', url: 'https://creativecommons.org/licenses/by-sa/3.0/igo/' },
     },
   };
@@ -199,6 +205,7 @@ describe('site schema', () => {
     expect(withTrail({})).toBe(true);
     expect(withTrail({ alt: 'A trail' })).toBe(false);
     expect(siteSchema.safeParse({ ...site, credits: { ...site.credits, terrain: 'A map' } }).success).toBe(false);
+    expect(siteSchema.safeParse({ ...site, credits: { ...site.credits, ground: 'A scan' } }).success).toBe(false);
     const { licence: _, ...unlicensed } = site.credits.milkyWay;
     expect(siteSchema.safeParse({ ...site, credits: { ...site.credits, milkyWay: unlicensed } }).success).toBe(false);
   });

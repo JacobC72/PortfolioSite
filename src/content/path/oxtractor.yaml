@@ -4,4 +4,6 @@ type: experience
 start: 2026-03
 end: 2026-09
 highlights:
-  - "[Placeholder]"
+  - "Researched my MSc dissertation with weekly supervision from the company."
+  - "Compared six visual search models on quality, storage and speed, to see which are practical for a business."
+  - "Found that the AI marking our answers didn't agree with people, rewrote its instructions, and checked it against hand-marked answers before relying on it."

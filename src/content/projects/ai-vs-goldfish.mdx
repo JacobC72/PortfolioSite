@@ -11,22 +11,8 @@ context: Competition, Warwick AI Society
 tags: [XGBoost, Firefly algorithm, portfolio optimisation]
 ---
 
-## The problem and who it is for
+A Warwick AI Society competition to pick a portfolio of stocks using AI. I entered in a team of three.
 
-[Placeholder]
+We trained a model on 282 stocks to predict each one's return over the next 20 trading days. We took the 20 highest predictions, then used an optimiser to decide how much to put in each for a set level of risk. The approach came from a research paper we found.
 
-## What I built
-
-[Placeholder]
-
-## How it works
-
-[Placeholder]
-
-## Results
-
-[Placeholder]
-
-## What I learned and what's next
-
-[Placeholder]
+The model is XGBoost, which builds many small decision trees, each correcting the ones before. It used recent returns, momentum and volatility, all from Yahoo Finance prices. We used the Firefly algorithm to tune hyperparameters, which uses random starting points and iterates so that weaker ones move towards the stronger ones. Mean-variance optimisation then set the final weights.

@@ -144,7 +144,7 @@ export function activityView(site: Site, a: Activity): PageView {
   const metrics = [
     ...(stats.distanceKm === undefined ? [] : [{ label: copy.distance, value: formatKm(stats.distanceKm) }]),
     ...(stats.elevationM === undefined ? [] : [{ label: copy.climb, value: formatM(stats.elevationM) }]),
-    ...(stats.time === undefined ? [] : [{ label: copy.time, value: stats.time }]),
+    ...(stats.time === undefined ? [] : [{ label: copy.movingTime, value: stats.time }]),
   ];
   const figures = metrics.map((m) => `${m.label} ${m.value}`).join(', ');
   return {
@@ -173,13 +173,21 @@ export function activityDescription(site: Site, a: Activity): string {
   return v.summary ?? `${v.context}, ${v.when}: ${v.metrics.map((m) => `${m.label} ${m.value}`).join(', ')}`;
 }
 
+/** An item page's description for search and shares: its summary, else its name and first figures (a hobby). */
+export function itemDescription(site: Site, i: Item): string {
+  const { title, summary } = itemText(i);
+  if (summary !== '') return summary;
+  const figures = itemView(site, i).figureGroups?.[0]?.metrics ?? [];
+  return [title, figures.map((m) => `${m.value} ${m.label}`).join(', ')].filter(Boolean).join(': ');
+}
+
 /** An activity as a card on its hobby's page. */
 function activityEntry(site: Site, a: Activity): Entry {
   const v = activityView(site, a);
   return { title: v.title, summary: a.entry.data.summary ?? '', href: activityHref(a.hobby.id, a.entry.id), when: v.when, figure: v.metrics[0], tags: [], forming: false };
 }
 
-function base(d: { title: string; summary: string; tags: string[] }, when?: string): PageView {
+function base(d: { title: string; summary?: string | undefined; tags: string[] }, when?: string): PageView {
   return { ...empty, title: d.title, when, summary: d.summary, tags: d.tags };
 }
 

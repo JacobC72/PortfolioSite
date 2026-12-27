@@ -18,15 +18,21 @@ links: { report: "", code: "" }
 
 ## The problem
 
-[Placeholder]
+Company documents are rarely plain text. In reports, manuals and slide decks, the answer might be in a table, a chart or the layout of the page. Many search tools turn each page into text first, which loses all of that. Searching pictures of the pages keeps it, but takes far more storage, and the AI can misread small print. I wanted to know which fixes are good enough for a company to use.
 
-{/* The dissertation's interactive explainer is phase 7; this frame marks its place. */}
+{/* The dissertation's interactive explainer goes here (Table 5.5); this frame marks its place. */}
 <Explainer name="placeholder" caption="[Placeholder]" />
 
 ## Approach and key findings
 
-[Placeholder]
+This was my MSc dissertation, with Oxtractor. It had three parts.
+
+- **Storage:** I compared four ways to shrink what a visual search model stores. Averaging similar parts of a page kept 92% of the search quality at an eighth of the size. Storing the numbers less precisely (int8) halved the size at no cost. PCA, a standard method, failed.
+- **Hybrid pipelines:** giving models both text and pictures beat using either alone on questions that needed both. A more complex version, which worked through each separately and then combined the answers, cost more and did no better.
+- **Pointing to the evidence:** I improved a method for finding the part of a page that holds the answer, but showing the whole page still worked better.
+
+Every comparison was tested for statistical significance.
 
 ## What I'd do next
 
-[Placeholder]
+I planned all three parts up front, so early results couldn't shape the later ones. My next project, [Adaptive Modality Fusion](/research/adaptive-modality-fusion), builds on previous work combining hybrid pipelines with region-level retrieval.

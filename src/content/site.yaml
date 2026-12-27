@@ -1,7 +1,7 @@
 # Site-wide copy. Every visible string outside a content entry lives here.
 name: Jacob Crossley
 oneLiner: ""
-description: "[Placeholder]"
+description: "Jacob Crossley: mathematician and machine learning graduate (Warwick, UCL) building practical AI tools. My research, projects and hobbies."
 url: https://jacobcrossley.co.uk
 marker:
   lookUp: Look up
@@ -13,7 +13,8 @@ marker:
 links:
   email: jacob.crossley@outlook.com
   linkedin: https://www.linkedin.com/in/jacob-crossley-532103276/
-  github: "[Placeholder]"
+  # Empty: not shown.
+  github: ""
 contact:
   email: Email
   linkedin: LinkedIn
@@ -34,32 +35,33 @@ welcome:
     text: My work, projects and background, simply laid out.
   creative:
     title: Creative View
-    text: The same work, set in a night sky over Yr Wyddfa. An experiment in 3D design, built with Claude.
+    text: A creative version of the site, made to experiment with 3D graphics and building with AI.
 portrait:
   alt: Portrait of Jacob, drawn in coloured triangles
 plain:
   title: Jacob Crossley · Plain View
-  description: "[Placeholder]"
+  description: "Jacob Crossley's research, projects, experience and hobbies, simply laid out."
   skip: Skip to the work
   contents: Sections
   back: Back
 # The licence for the terrain (Open Government Licence v3) asks for these words.
 credits:
   terrain: Contains OS data © Crown copyright and database right 2026
+  ground: Contains Welsh Government information licensed under the Open Government Licence v3.0
   milkyWay:
     text: "Milky Way image, adapted: ESA/Gaia/DPAC; A. Moitinho, A. F. Silva, M. Barros, C. Barata, University of Lisbon; H. Savietto, Fork Research."
     licence: CC BY-SA 3.0 IGO
     url: https://creativecommons.org/licenses/by-sa/3.0/igo/
 scene:
-  alt: "[Placeholder]"
-  unsupported: "[Placeholder]"
+  alt: "Yr Wyddfa and its lake at night, under the Milky Way."
+  unsupported: "This browser can't draw the 3D scene, so here is a still picture of it."
 # Creative View on the ground, /night.
 nightPage:
   title: Jacob Crossley · Creative View
-  description: "[Placeholder]"
+  description: "A night scene at Yr Wyddfa. Look up to find Jacob Crossley's work as constellations."
 skyPage:
   title: Jacob Crossley · The sky
-  description: "[Placeholder]"
+  description: "Jacob Crossley's research, projects, hobbies and path as constellations in the night sky."
 sky:
   key:
     title: Key
@@ -107,6 +109,7 @@ hobbies:
   longest: longest
   climb: climb
   time: time
+  movingTime: moving time
   count:
     hiking: hikes
     running: runs

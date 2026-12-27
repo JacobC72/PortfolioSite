@@ -62,10 +62,10 @@ export async function loadActivities(): Promise<Activity[]> {
   return (await loadItems()).flatMap((i) => (i.collection === 'hobbies' ? i.activities.map((entry) => ({ entry, hobby: i.entry })) : []));
 }
 
-/** An item's title and one-line summary, whatever its collection. */
+/** An item's title and one-line summary, whatever its collection (empty for a hobby without one). */
 export function itemText(item: Item): { title: string; summary: string } {
   if (item.collection === 'path') return { title: item.entry.data.organisation, summary: item.entry.data.role };
-  return { title: item.entry.data.title, summary: item.entry.data.summary };
+  return { title: item.entry.data.title, summary: item.entry.data.summary ?? '' };
 }
 
 /** An item's date (YYYY-MM) for ordering, if it has one: a Path stop's start. */
@@ -133,7 +133,7 @@ async function readSky(): Promise<SkyLayout> {
     entries.push({
       id: item.entry.id,
       title: d.title,
-      summary: d.summary,
+      summary: d.summary ?? '',
       href: itemHref(item.collection, item.entry.id),
       constellation: d.constellation,
       status: d.status,

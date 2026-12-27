@@ -85,6 +85,8 @@ export const projectSchema = star.extend({
 /** A hobby (Hiking, Running, Cycling, Swimming, Spanish): a star of its own, undated. Its figures
  * are in hobby-stats.json and its featured activities in activities/ (BW-1). */
 export const hobbySchema = star.omit({ date: true, end: true }).extend({
+  /** Optional: without one the page is its figures and its activities. */
+  summary: z.string().min(1).optional(),
   constellation: z.literal('hobbies'),
 });
 
@@ -230,6 +232,8 @@ export const siteSchema = z.object({
   /** The credit the OS terrain's licence asks for: under each trail, and at the foot of /plain. */
   credits: z.object({
     terrain: z.string().includes('OS data').includes('Crown copyright'),
+    /** The laser scans the scene's ground is drawn from. */
+    ground: z.string().includes('Welsh Government').includes('Open Government Licence'),
     /** CC BY-SA asks for the makers, the licence and its link, and that changes are said. */
     milkyWay: z.object({ text: z.string().includes('ESA/Gaia/DPAC').includes('adapted'), licence: z.string().min(1), url: z.url() }),
   }),
@@ -308,6 +312,8 @@ export const siteSchema = z.object({
     longest: z.string().min(1),
     climb: z.string().min(1),
     time: z.string().min(1),
+    /** An activity's time: Strava's moving time, without the stops. */
+    movingTime: z.string().min(1),
     /** What each hobby counts, by hobby id, e.g. "hikes". */
     count: z.record(z.string(), z.string().min(1)),
     /** An activity's map (BW-2). */

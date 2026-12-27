@@ -18,12 +18,16 @@ links: { report: "", code: "" }
 
 ## The problem
 
-[Placeholder]
+AI detectors are used to judge whether someone wrote their own work. If a detector mistakes formal writing for AI, people who write formally are the ones who get wrongly accused. When we initially experimented with AI detectors, a finetuned ELECTRA flagged 31% of New York Times articles as AI, and was almost certain about some of them.
 
 ## Approach and key findings
 
-[Placeholder]
+This was a UCL group project. We found the same bias in four kinds of detector, and in three of the four commercial ones we tested.
+
+Then we looked for the cause. We checked 12 language models before any training on the task, finding that even then the AI and formality axes are nearly collinear (i.e. the difference between AI and human writing already looked almost the same to them as the difference between formal and casual writing). Rewriting texts in different styles showed that detectors really react to how typical the writing is.
+
+We compared three fixes. The best combination cut the gap in false positives between formal and informal writing by 88%. No fix worked for every detector, and each had a cost on out of distribution text.
 
 ## What I'd do next
 
-[Placeholder]
+Repeat the tests on more models and use more than one AI to write the test rewrites.

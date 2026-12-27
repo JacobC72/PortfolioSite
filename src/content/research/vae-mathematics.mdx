@@ -14,12 +14,14 @@ links: { report: "", code: "" }
 
 ## The problem
 
-[Placeholder]
+A variational autoencoder (VAE) learns to create new data, such as images, by compressing examples and rebuilding them. Most explanations use probability densities and the "reparameterisation trick" without rigorous conditions on when results hold. As a maths student, I wanted to set out the assumptions behind each step.
 
 ## Approach and key findings
 
-[Placeholder]
+This was my third-year essay at Warwick. I built the theory up from measure theory: when the densities exist, why the training objective is a lower bound on the likelihood, and why the reparameterisation trick gives unbiased gradients.
+
+Then I built it in PyTorch and compared it with an ordinary autoencoder on MNIST, a set of handwritten digits. The ordinary one was slightly better at rebuilding images but struggled to make new ones. The VAE could generate digits, but only once I went from one hidden layer to three. I also tried convolutional versions and Fashion-MNIST.
 
 ## What I'd do next
 
-[Placeholder]
+I would investigate more flexible priors such as VampPrior, and hierarchical VAEs, which stack several layers of hidden variables and can produce far more realistic images.

@@ -38,7 +38,7 @@ const { stars, labels } = await loadSky();
                 <li>
                   <a href={s.href} data-nav={s.href}>
                     {s.title}
-                    <span>, {s.summary}</span>
+                    {s.summary && <span>, {s.summary}</span>}
                   </a>
                 </li>
               ))}

@@ -9,6 +9,7 @@ import { getEntry, render } from 'astro:content';
 import Panel from '../../components/Panel.astro';
 import ExplainerLive from '../../components/explainers/ExplainerLive.astro';
 import SkyStage from '../../components/SkyStage.astro';
+import { itemDescription } from '../../components/panel-view';
 import { itemText, loadItems, loadSections, type Item } from '../../sky/content';
 
 export const getStaticPaths = (async () => {
@@ -25,7 +26,8 @@ const entry = await getEntry('site', 'site');
 if (!entry) throw new Error('src/content/site.yaml is missing');
 const site = entry.data;
 
-const { title, summary: description } = itemText(item);
+const { title } = itemText(item);
+const description = itemDescription(site, item);
 // "Item · Section · Jacob Crossley": the section is the constellation the item's star is in.
 const section = (await loadSections()).find((s) => s.id === item.collection);
 const pageTitle = [title, section?.label, site.name].filter(Boolean).join(' · ');

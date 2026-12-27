@@ -11,6 +11,7 @@ const copy = {
   longest: 'longest',
   climb: 'climb',
   time: 'time',
+  movingTime: 'moving time',
   count: { hiking: 'hikes', running: 'runs', swimming: 'swims' },
   trail: { alt: '{title}: {figures}' },
 };
