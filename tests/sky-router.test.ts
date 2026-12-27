@@ -66,33 +66,33 @@ describe('sky router (SN-3, SN-4, PG-3)', () => {
   });
 
   it('looking up and down replaces / and /sky', () => {
-    const ground = startRoute('/', null, 'ground');
+    const ground = startRoute('/night', null, 'ground');
     const up = run(ground, { type: 'arrive', place: 'sky' });
     expect(up.effects).toEqual([{ type: 'replace', url: '/sky' }]);
     const down = run(up.state, { type: 'down' }, { type: 'arrive', place: 'ground' });
-    expect(down.effects).toEqual([{ type: 'fall' }, { type: 'replace', url: '/' }]);
-    expect(down.state).toMatchObject({ path: '/', place: 'ground' });
+    expect(down.effects).toEqual([{ type: 'fall' }, { type: 'replace', url: '/night' }]);
+    expect(down.state).toMatchObject({ path: '/night', place: 'ground' });
   });
 
   it('looking down with a panel open closes it and goes to the ground', () => {
     const { state, effects } = run(sky, { type: 'open', href: A }, { type: 'down' }, { type: 'arrive', place: 'ground' });
-    expect(effects.slice(2)).toEqual([{ type: 'hide' }, { type: 'replace', url: '/' }, { type: 'fall' }]);
-    expect(state).toMatchObject({ path: '/', open: null, pushed: false, place: 'ground' });
+    expect(effects.slice(2)).toEqual([{ type: 'hide' }, { type: 'replace', url: '/night' }, { type: 'fall' }]);
+    expect(state).toMatchObject({ path: '/night', open: null, pushed: false, place: 'ground' });
   });
 
   it('opening from the ground (the menu, SW-1) pushes, shows and looks up', () => {
-    const { state, effects } = run(startRoute('/', null, 'ground'), { type: 'open', href: A });
+    const { state, effects } = run(startRoute('/night', null, 'ground'), { type: 'open', href: A });
     expect(effects).toEqual([{ type: 'show', href: A }, { type: 'push', url: A }, { type: 'rise' }]);
     expect(state).toMatchObject({ path: A, open: A, pushed: true });
     // Arriving in the sky keeps the page's URL; Back closes it and looks down again.
     const up = run(state, { type: 'arrive', place: 'sky' });
     expect(up.effects).toEqual([]);
-    const back = run(up.state, { type: 'pop', path: '/', target: null, pushed: false });
+    const back = run(up.state, { type: 'pop', path: '/night', target: null, pushed: false });
     expect(back.effects).toEqual([{ type: 'hide' }, { type: 'fall' }]);
   });
 
   it('Back to an item from the ground looks up and opens it', () => {
-    const { effects } = run(startRoute('/', null, 'ground'), { type: 'pop', path: A, target: A, pushed: true });
+    const { effects } = run(startRoute('/night', null, 'ground'), { type: 'pop', path: A, target: A, pushed: true });
     expect(effects).toEqual([{ type: 'show', href: A }, { type: 'rise' }]);
   });
 

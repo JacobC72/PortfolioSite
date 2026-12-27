@@ -71,10 +71,11 @@ const firstLoad = (label, page, prefix) => {
   }
   return html;
 };
-firstLoad('landing', 'dist/index.html', '');
+const opening = firstLoad('opening page', 'dist/index.html', null);
+firstLoad('landing', 'dist/night.html', '');
 firstLoad('item page', 'dist/research/formality-bias.html', 'sky-');
-const plain = firstLoad('plain view', 'dist/plain.html', null);
-if (/<script[^>]*\ssrc=|type="module"|<canvas|astro-island/.test(plain)) {
-  console.error('The plain view loads a script or the scene (PG-4: no WebGL, no client JavaScript).');
+const plain = ['dist/plain.html', 'dist/plain/hobbies.html'].map((f) => firstLoad('plain view', f, null)).join('');
+if (/<script[^>]*\ssrc=|type="module"|<canvas|astro-island/.test(opening + plain)) {
+  console.error('The opening page or the plain view loads a script or the scene (PG-4: no WebGL, no client JavaScript).');
   process.exitCode = 1;
 }

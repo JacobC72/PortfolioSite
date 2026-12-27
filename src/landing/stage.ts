@@ -39,6 +39,7 @@ function initStage(root: HTMLElement): void {
   const view = getView();
   const sign = root.querySelector<HTMLElement>('[data-sign]');
   const upButton = root.querySelector<HTMLElement>('[data-look-up]');
+  const prompt = root.querySelector<HTMLElement>('[data-prompt]');
   const downButton = root.querySelector<HTMLElement>('[data-look-down]');
   const nav = root.querySelector<HTMLElement>('[data-sky-nav]');
   const sky = initSky(root, (href) => dispatch({ type: 'open', href }));
@@ -97,12 +98,14 @@ function initStage(root: HTMLElement): void {
     // The star list (SN-5) is likewise only reachable in the sky.
     const inSky = f.place === 'sky';
     if (!inSky && (document.activeElement === downButton || nav?.contains(document.activeElement))) focusHome = true;
+    const wasOnPrompt = prompt !== null && document.activeElement === prompt;
     sign?.toggleAttribute('inert', f.place !== 'ground');
+    prompt?.toggleAttribute('inert', inSky);
     nav?.toggleAttribute('inert', !inSky);
     if (downButton) downButton.hidden = !inSky;
     sky?.place(f.place);
     if (inSky) focusHome = false;
-    if (inSky && sign?.contains(document.activeElement)) downButton?.focus({ preventScroll: true });
+    if (inSky && (wasOnPrompt || sign?.contains(document.activeElement))) downButton?.focus({ preventScroll: true });
     if (f.place === 'ground' && from === 'falling' && focusHome) {
       focusHome = false;
       upButton?.focus({ preventScroll: true });
@@ -243,6 +246,14 @@ function initStage(root: HTMLElement): void {
   const parallax = reduced ? null : initParallax(root);
   attachInput(root, request, () => parallax?.requestTilt());
   upButton?.addEventListener('click', () => request('up'));
+  prompt?.addEventListener('click', () => request('up'));
+  // A click on the open view looks up too, unless it was only to close the menu.
+  let closingMenu = false;
+  root.addEventListener('pointerdown', () => (closingMenu = root.querySelector('[data-menu] details[open]') !== null));
+  root.addEventListener('click', (e) => {
+    const onControl = e.target instanceof Element && e.target.closest('a, button, summary, [data-menu], [data-sign] header, [data-panel]') !== null;
+    if (state.place === 'ground' && !closingMenu && !onControl) request('up');
+  });
   downButton?.addEventListener('click', () => request('down'));
 
   // Links to stars, sections and starless pages (the hidden list, a section's list, the corner

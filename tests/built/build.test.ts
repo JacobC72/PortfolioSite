@@ -130,6 +130,7 @@ describe('the built site', () => {
     expect(image('research.html')).toBe(SITE + ogImage('research'));
     expect(image('sky.html')).toBe(SITE + ogImage('sky'));
     expect(image('index.html')).toBe(SITE + ogImage('home'));
+    expect(image('night.html')).toBe(SITE + ogImage('home'));
   });
 
   it('has an image for every section in the sky', () => {

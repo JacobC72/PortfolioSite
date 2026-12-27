@@ -1,0 +1,20 @@
+---
+// PG-4: the plain view opens on About.
+import { getEntry, render } from 'astro:content';
+import H3 from '../../components/mdx/H3.astro';
+import PlainPage from '../../components/PlainPage.astro';
+
+const [siteEntry, about] = await Promise.all([getEntry('site', 'site'), getEntry('about', 'about')]);
+if (!siteEntry) throw new Error('src/content/site.yaml is missing');
+if (!about) throw new Error('src/content/about/about.mdx is missing');
+const { plain } = siteEntry.data;
+const About = (await render(about)).Content;
+---
+
+<PlainPage tab="about" title={plain.title} description={plain.description}>
+  <section id="about" aria-labelledby="about-title">
+    <h2 id="about-title">{about.data.title}</h2>
+    <p class="lead">{about.data.summary}</p>
+    <div class="bio"><About components={{ h2: H3 }} /></div>
+  </section>
+</PlainPage>

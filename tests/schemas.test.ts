@@ -139,9 +139,11 @@ describe('site schema', () => {
     marker: { lookUp: 'a', lookDown: 'f', downloadCv: 'b', getInTouch: 'c', scrollPrompt: 'd', swipePrompt: 'e' },
     links: { email: 'a@b.co', linkedin: '', github: '' },
     contact: { email: 'e', linkedin: 'l', github: 'g' },
-    menu: { label: 'Menu', navLabel: 'Site', about: 'About', plainView: 'Plain view' },
-    plain: { title: 't', description: 'd', skip: 's', contents: 'c', nightView: 'n' },
+    menu: { label: 'Menu', navLabel: 'Site', about: 'About', plainView: 'Plain view', back: 'Back' },
+    welcome: { heading: 'h', choose: 'c', plain: { title: 'p', text: 't' }, creative: { title: 'c', text: 't' } },
+    plain: { title: 't', description: 'd', skip: 's', contents: 'c', back: 'b' },
     scene: { alt: 'A night sky over a mountain', unsupported: 'Your browser cannot show the scene' },
+    nightPage: { title: 't', description: 'd' },
     skyPage: { title: 't', description: 'd' },
     sky: {
       key: {
@@ -246,7 +248,7 @@ describe('site schema', () => {
   it('requires the plain view copy and the contact labels (PG-4, PG-6)', () => {
     const { plain: _plain, ...withoutPlain } = site;
     expect(siteSchema.safeParse(withoutPlain).success).toBe(false);
-    expect(siteSchema.safeParse({ ...site, plain: { ...site.plain, nightView: '' } }).success).toBe(false);
+    expect(siteSchema.safeParse({ ...site, plain: { ...site.plain, back: '' } }).success).toBe(false);
     expect(siteSchema.safeParse({ ...site, contact: { ...site.contact, github: '' } }).success).toBe(false);
   });
 

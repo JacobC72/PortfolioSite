@@ -1,0 +1,83 @@
+---
+/**
+ * PG-4: the plain view's other tabs, one page per section, with every item in full, read through the
+ * same ItemBody as the panels. A hobby's activities follow it in full.
+ */
+import type { GetStaticPaths } from 'astro';
+import { getEntry, render } from 'astro:content';
+import ExplainerStatic from '../../components/explainers/ExplainerStatic.astro';
+import ItemBody from '../../components/ItemBody.astro';
+import H4 from '../../components/mdx/H4.astro';
+import H5 from '../../components/mdx/H5.astro';
+import { activityView, itemView } from '../../components/panel-view';
+import PlainPage from '../../components/PlainPage.astro';
+import { loadSections, type Item, type Section } from '../../sky/content';
+
+export const getStaticPaths = (async () => {
+  const sections = await loadSections();
+  return sections.map((section) => ({ params: { section: section.id }, props: { section } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  section: Section;
+}
+
+const { section } = Astro.props;
+const siteEntry = await getEntry('site', 'site');
+if (!siteEntry) throw new Error('src/content/site.yaml is missing');
+const site = siteEntry.data;
+
+/** The item without its own list of links (its activities follow in full). A Path stop's role reads
+ * under its name, so that only the dates sit in the left column. */
+function plainView(item: Item) {
+  const v = { ...itemView(site, item), entries: [] };
+  return item.collection === 'path' ? { ...v, context: undefined, summary: v.context } : v;
+}
+
+const items = await Promise.all(
+  section.items.map(async (item) => ({
+    view: plainView(item),
+    id: `${item.collection}-${item.entry.id}`,
+    // Path stops are YAML, with no body.
+    Body: item.collection === 'path' ? null : (await render(item.entry)).Content,
+    activities:
+      item.collection === 'hobbies'
+        ? await Promise.all(
+            item.activities.map(async (entry) => ({
+              view: activityView(site, { entry, hobby: item.entry }),
+              id: `activity-${entry.id}`,
+              Body: (await render(entry)).Content,
+            })),
+          )
+        : [],
+  })),
+);
+---
+
+<PlainPage
+  tab={section.id}
+  title={`${section.label} · ${site.plain.title}`}
+  description={`${section.label}, ${site.menu.plainView}: ${section.description}`}
+  og={section.id}
+>
+  <section id={section.id} aria-labelledby={`${section.id}-title`}>
+    <h2 id={`${section.id}-title`}>{section.label}</h2>
+    <p class="lead">{section.description}</p>
+    {
+      items.map(({ view, id, Body, activities }) => (
+        <article id={id} aria-labelledby={`${id}-title`}>
+          <ItemBody view={view} titleId={`${id}-title`} level={3}>
+            {Body && <Body components={{ h2: H4, Explainer: ExplainerStatic }} />}
+          </ItemBody>
+          {activities.map((a) => (
+            <article id={a.id} aria-labelledby={`${a.id}-title`}>
+              <ItemBody view={a.view} titleId={`${a.id}-title`} level={4}>
+                <a.Body components={{ h2: H5 }} />
+              </ItemBody>
+            </article>
+          ))}
+        </article>
+      ))
+    }
+  </section>
+</PlainPage>

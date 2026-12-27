@@ -4,6 +4,7 @@
  * card, optional JSON-LD) and the design tokens. Share images are stills of the scene, one per
  * section, made by `npm run data:og` (public/og/).
  */
+import '@fontsource-variable/overpass/wght.css';
 import { getEntry } from 'astro:content';
 import { OG_SIZE, ogImage, type OgKey } from './og';
 
@@ -18,9 +19,11 @@ interface Props {
   type?: 'website' | 'article' | 'profile' | undefined;
   /** Structured data for search engines (a schema.org object), if any. */
   jsonLd?: Record<string, unknown> | undefined;
+  /** The opening page and the plain view: dark ink on white. The rest is the night. */
+  light?: boolean;
 }
 
-const { title, description, noindex = false, og = 'home', type = 'website', jsonLd } = Astro.props;
+const { title, description, noindex = false, og = 'home', type = 'website', jsonLd, light = false } = Astro.props;
 const entry = await getEntry('site', 'site');
 if (!entry) throw new Error('src/content/site.yaml is missing');
 const site = entry.data;
@@ -32,11 +35,11 @@ const image = new URL(ogImage(og), Astro.site);
 ---
 
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme={light ? 'light' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content={light ? 'light' : 'dark'} />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -69,8 +72,19 @@ const image = new URL(ogImage(og), Astro.site);
     --ink: #e8ecf6;
     --ink-quiet: #a3acc2;
     --amber: #f2b45a;
-    --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
-    --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    /* Links and controls. Amber is the lantern's, on the signpost only. */
+    --accent: #a9d3f5;
+    /* The same as channels, for tints; and thin lines: rgb(var(--rule) / 0.12). */
+    --accent-rgb: 169 211 245;
+    --rule: 232 236 246;
+    /* Solid panels over the sky. */
+    --panel: #0b111d;
+    /* Keeps text straight on the scene readable where it crosses the bright Milky Way. */
+    --legible: 0 1px 3px rgb(3 5 12 / 0.95), 0 0 12px rgb(3 5 12 / 0.7);
+    /* One typeface for the interface, served from the site; the signpost keeps its painted serif. */
+    --font-body: 'Overpass Variable', Arial, sans-serif;
+    --font-display: var(--font-body);
+    --font-sign: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
     --font-mono: ui-monospace, 'SF Mono', Consolas, monospace;
     /* Star colours, one per section (SN-1, SN-6), as RGB channels: rgb(var(--section-path) / 0.6).
      * Named by constellation id; used by the sky layer and its key. */
@@ -80,6 +94,18 @@ const image = new URL(ogImage(og), Astro.site);
     --section-learning: 200 165 255;
     --section-path: 255 150 185;
     --section-writing: 235 225 200;
+  }
+
+  /* Light: Lake blue on white. Sized in rem, so it all grows with the window. */
+  :root[data-theme='light'] {
+    --night: #fff;
+    --night-raised: #fff;
+    --ink: #17212b;
+    --ink-quiet: #55606a;
+    --accent: #1c5a86;
+    --accent-rgb: 28 90 134;
+    --rule: 23 33 43;
+    font-size: clamp(1rem, 0.5rem + 0.62vw, 1.9rem);
   }
 
   *,
@@ -98,15 +124,15 @@ const image = new URL(ogImage(og), Astro.site);
   body {
     margin: 0;
     min-height: 100dvh;
-    background: radial-gradient(ellipse at 50% 120%, var(--night-raised), var(--night) 70%);
+    background: var(--night);
   }
 
   a {
-    color: var(--amber);
+    color: var(--accent);
   }
 
   :focus-visible {
-    outline: 2px solid var(--amber);
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
 </style>

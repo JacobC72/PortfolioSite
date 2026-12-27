@@ -98,7 +98,7 @@ test.describe('live sky @live', () => {
   });
 
   test('SKY-5: the readout names the place, the moon and the Kp the aurora shows', async ({ page }) => {
-    await page.goto(`/?t=${heroTime}&seed=1&kp=5&quality=low`);
+    await page.goto(`/night?t=${heroTime}&seed=1&kp=5&quality=low`);
     await expect(page.locator('[data-landing]')).toHaveAttribute('data-scene', 'live', { timeout: 90_000 });
     const readout = page.locator('[data-readout]');
     await expect(readout).toBeVisible();
@@ -111,7 +111,7 @@ test.describe('live sky @live', () => {
 
   test('SKY-5: the readout covers nothing on the ground, at any window size', async ({ page, isMobile }) => {
     test.skip(isMobile, 'The phone size is one of the sizes below');
-    await page.goto(`/?t=${heroTime}&seed=1&kp=5&quality=low`);
+    await page.goto(`/night?t=${heroTime}&seed=1&kp=5&quality=low`);
     await expect(page.locator('[data-landing]')).toHaveAttribute('data-scene', 'live', { timeout: 90_000 });
     await expect(page.locator('[data-readout] [data-part="kp"]')).toBeVisible();
     const sizes = [[1440, 900], [1920, 1080], [1280, 720], [1024, 768], [960, 540], [800, 600], [700, 500], [1440, 500], [720, 900], [390, 844], [360, 640]] as const;
@@ -125,6 +125,9 @@ test.describe('live sky @live', () => {
           .flatMap((s) => [...document.querySelectorAll(s)].filter((el) => over(el.getBoundingClientRect())).map(() => s));
       });
       expect(hits, `${width}×${height}`).toEqual([]);
+      // On a phone the Kp once ran out of the readout. No part may leave the window.
+      const right = await page.locator('[data-readout] [data-part]').evaluateAll((ps) => Math.max(...ps.map((p) => p.getBoundingClientRect().right)));
+      expect(right, `${width}×${height}`).toBeLessThanOrEqual(width);
     }
   });
 
@@ -134,7 +137,7 @@ test.describe('live sky @live', () => {
       calls += 1;
       return route.fulfill({ json: { kp: 7.33, time: '2026-12-14T18:00:00.000Z' } });
     });
-    await page.goto('/?quality=low');
+    await page.goto('/night?quality=low');
     await expect(page.locator('[data-landing]')).toHaveAttribute('data-scene', 'live', { timeout: 90_000 });
     await expect(page.locator('[data-readout] [data-part="kp"]')).toHaveText(site.kp.replace('{kp}', '7'));
     expect(await page.evaluate(() => window.__view?.kp)).toBe(7.33);
@@ -143,7 +146,7 @@ test.describe('live sky @live', () => {
     // The Worker is down (or this is `astro preview`): the aurora falls back, the readout drops Kp.
     await page.unroute('**/api/kp');
     await page.route('**/api/kp', (route) => route.fulfill({ status: 502, json: { error: 'unavailable' } }));
-    await page.goto('/?quality=low');
+    await page.goto('/night?quality=low');
     await expect(page.locator('[data-landing]')).toHaveAttribute('data-scene', 'live', { timeout: 90_000 });
     await expect.poll(() => page.evaluate(() => window.__view?.kp)).toBeNull();
     await expect(page.locator('[data-readout] [data-part="kp"]')).toBeHidden();

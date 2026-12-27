@@ -99,7 +99,7 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
 
   /*
    * Painted lettering. Sizes are in image pixels (1200 = the image's height), via cqh. The text
-   * is weathered cream paint, a touch translucent so the grain shows through, with a dark lower
+   * is weathered paint in cool moonlight, a touch translucent so the grain shows through, with a dark lower
    * edge as if slightly raised. It never glows.
    */
   .board {
@@ -111,8 +111,8 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
     padding: 0;
     border: 0;
     background: none;
-    color: rgb(228 214 184 / 0.88);
-    font-family: var(--font-display);
+    color: rgb(196 216 236 / 0.9);
+    font-family: var(--font-sign);
     text-shadow:
       0 0.05em 0 rgb(0 0 0 / 0.55),
       0 0 0.3em rgb(0 0 0 / 0.35);
@@ -140,7 +140,7 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
     margin: 0;
     font-family: var(--font-body);
     font-size: calc(22 / 1200 * 100cqh);
-    color: rgb(232 216 184 / 0.85);
+    color: rgb(196 216 236 / 0.85);
   }
 
   .arm {
@@ -155,10 +155,9 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
     padding: 0 0 0 calc(12 / 1200 * 100cqh);
   }
 
-  /* Look up: the primary exit, in lantern amber on the lantern-lit board. */
+  /* Look up: the primary exit, bolder, in the same paint. The lantern lights its wood. */
   .primary {
     gap: 0.35em;
-    color: rgb(250 196 112 / 0.95);
     font-weight: 600;
   }
 
@@ -174,11 +173,7 @@ const style = `${vars(LOOK.landscape, 'l')};${vars(LOOK.portrait, 'p')};--aspect
   }
 
   .arm:hover {
-    color: rgb(255 240 212);
-  }
-
-  .primary:hover {
-    color: rgb(255 214 140);
+    color: rgb(232 243 254);
   }
 
   .board:focus-visible {

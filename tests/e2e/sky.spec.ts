@@ -265,8 +265,8 @@ test.describe('sky layer @sky', () => {
     await expect(page).toHaveURL(/\/sky(\?|$)/);
   });
 
-  test('LU: looking up and down swaps / and /sky without adding history; down closes a panel', async ({ page, isMobile }) => {
-    await open(page, '/');
+  test('LU: looking up and down swaps /night and /sky without adding history; down closes a panel', async ({ page, isMobile }) => {
+    await open(page, '/night');
     const length = await page.evaluate(() => history.length);
     await page.keyboard.press('ArrowUp');
     await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'sky');
@@ -288,8 +288,8 @@ test.describe('sky layer @sky', () => {
     }
     await expect(page.locator('[data-panel]')).toHaveCount(0);
     await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'ground');
-    await expect(page).toHaveURL(/\/(\?|$)/);
-    expect(new URL(page.url()).pathname).toBe('/');
+    await expect(page).toHaveURL(/\/night(\?|$)/);
+    expect(new URL(page.url()).pathname).toBe('/night');
     expect(await page.evaluate(() => history.length)).toBe(length + 1);
   });
 
@@ -355,7 +355,7 @@ test.describe('sky layer @sky', () => {
   });
 
   test('SN-5: the star list is out of reach on the ground', async ({ page }) => {
-    await open(page, '/');
+    await open(page, '/night');
     const nav = page.locator('[data-sky-nav]');
     await expect(nav).toHaveAttribute('inert', '');
     await page.keyboard.press('ArrowUp');

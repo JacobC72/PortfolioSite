@@ -8,11 +8,11 @@ marker:
   lookDown: Back to the ground
   downloadCv: Download CV
   getInTouch: Get in touch
-  scrollPrompt: Scroll to look up
-  swipePrompt: Swipe up
+  scrollPrompt: Scroll or click to look up
+  swipePrompt: Swipe or tap to look up
 links:
   email: jacob.crossley@outlook.com
-  linkedin: "[Placeholder]"
+  linkedin: https://www.linkedin.com/in/jacob-crossley-532103276/
   github: "[Placeholder]"
 contact:
   email: Email
@@ -22,13 +22,24 @@ menu:
   label: Menu
   navLabel: Site
   about: About
-  plainView: Plain view
+  plainView: Plain View
+  back: Back
+# The opening page: a choice of two views.
+welcome:
+  heading: Welcome to my portfolio site
+  choose: Please choose a view.
+  plain:
+    title: Plain View
+    text: My work, projects and background, simply laid out.
+  creative:
+    title: Creative View
+    text: The same work, set in a night sky over Yr Wyddfa. An experiment in 3D design, built with Claude.
 plain:
-  title: Jacob Crossley · Plain view
+  title: Jacob Crossley · Plain View
   description: "[Placeholder]"
   skip: Skip to the work
-  contents: Contents
-  nightView: The night view
+  contents: Sections
+  back: Back
 # The licence for the terrain (Open Government Licence v3) asks for these words.
 credits:
   terrain: Contains OS data © Crown copyright and database right 2026
@@ -39,6 +50,10 @@ credits:
 scene:
   alt: "[Placeholder]"
   unsupported: "[Placeholder]"
+# Creative View on the ground, /night.
+nightPage:
+  title: Jacob Crossley · Creative View
+  description: "[Placeholder]"
 skyPage:
   title: Jacob Crossley · The sky
   description: "[Placeholder]"
@@ -53,8 +68,8 @@ sky:
     place: Yr Wyddfa
     # The camera's spot above Glaslyn (OS grid 262000 E, 354850 N in look.ts), to ~100 m.
     coordinates: "53.073° N, 4.061° W"
-    moon: "tonight's moon: {phase}"
-    kp: "tonight's aurora: Kp {kp}"
+    moon: "Tonight's moon: {phase}"
+    kp: "Tonight's aurora: Kp {kp}"
     phases:
       new: new
       waxing-crescent: waxing crescent

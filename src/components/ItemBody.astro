@@ -188,18 +188,15 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
     flex-wrap: wrap;
     gap: 0.25rem 1rem;
     margin: 0 0 0.6rem;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--amber);
+    font-size: 0.88rem;
+    color: var(--accent);
   }
 
   .title {
     margin: 0;
     font-family: var(--font-display);
     font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem);
-    font-weight: 500;
+    font-weight: 700;
     line-height: 1.15;
   }
 
@@ -234,13 +231,14 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
   .metrics dd {
     margin: 0;
     font-family: var(--font-display);
+    font-weight: 600;
     font-size: 2rem;
     line-height: 1;
     color: var(--ink);
   }
 
   .metrics dt {
-    font-size: 0.82rem;
+    font-size: 0.88rem;
     line-height: 1.4;
     color: var(--ink-quiet);
   }
@@ -248,12 +246,9 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
   /* A hobby's figures: each group under a small heading, two by two. */
   .part {
     margin: 2rem 0 0;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-size: 0.88rem;
     font-weight: 400;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--amber);
+    color: var(--accent);
   }
 
   .figure-group .metrics {
@@ -263,7 +258,7 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
 
   .figures-note {
     margin: 1.25rem 0 0;
-    font-size: 0.82rem;
+    font-size: 0.88rem;
     color: var(--ink-quiet);
   }
 
@@ -290,20 +285,17 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
 
   .demo video {
     width: 100%;
-    border-radius: 0.6rem;
-    border: 1px solid rgb(232 236 246 / 0.12);
+    border-radius: 4px;
+    border: 1px solid rgb(var(--rule) / 0.12);
     background: #000;
   }
 
   .demo-live {
     padding: 0.55rem 1.1rem;
-    border-radius: 999px;
-    background: rgb(242 180 90 / 0.14);
-    border: 1px solid rgb(242 180 90 / 0.5);
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
+    border-radius: 3px;
+    background: rgb(var(--accent-rgb) / 0.14);
+    border: 1px solid rgb(var(--accent-rgb) / 0.5);
+    font-size: 0.88rem;
     text-decoration: none;
   }
 
@@ -323,6 +315,7 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
 
   .entry-title {
     font-family: var(--font-display);
+    font-weight: 600;
     font-size: 1.15rem;
     line-height: 1.25;
     color: var(--ink);
@@ -330,7 +323,7 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
 
   .entries a:hover .entry-title,
   .entries a:focus-visible .entry-title {
-    color: var(--amber);
+    color: var(--accent);
   }
 
   .entry-summary {
@@ -346,9 +339,9 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
 
   .card {
     padding: 1rem 1.1rem 1.1rem;
-    border: 1px solid rgb(232 236 246 / 0.1);
-    border-radius: 0.8rem;
-    background: rgb(232 236 246 / 0.03);
+    border: 1px solid rgb(var(--rule) / 0.1);
+    border-radius: 4px;
+    background: rgb(var(--rule) / 0.03);
     transition:
       border-color 0.2s ease,
       background 0.2s ease;
@@ -356,8 +349,8 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
 
   .card:hover,
   .card:focus-visible {
-    border-color: rgb(242 180 90 / 0.4);
-    background: rgb(242 180 90 / 0.05);
+    border-color: rgb(var(--accent-rgb) / 0.4);
+    background: rgb(var(--accent-rgb) / 0.05);
   }
 
   .card.forming {
@@ -369,22 +362,16 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
     flex-wrap: wrap;
     gap: 0.15rem 0.9rem;
     margin-bottom: 0.2rem;
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--amber);
+    font-size: 0.88rem;
+    color: var(--accent);
   }
 
   .forming-mark {
     align-self: flex-start;
     padding: 0.1rem 0.55rem;
     border: 1px dashed rgb(200 190 255 / 0.5);
-    border-radius: 999px;
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    border-radius: 3px;
+    font-size: 0.88rem;
     color: rgb(220 210 255);
   }
 
@@ -398,13 +385,14 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
   .figure-value {
     flex: none;
     font-family: var(--font-display);
+    font-weight: 600;
     font-size: 1.6rem;
     line-height: 1;
     color: var(--ink);
   }
 
   .figure-label {
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     line-height: 1.35;
     color: var(--ink-quiet);
   }
@@ -418,9 +406,9 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
 
   .card-tags span {
     padding: 0.05rem 0.55rem;
-    border: 1px solid rgb(232 236 246 / 0.14);
-    border-radius: 999px;
-    font-size: 0.72rem;
+    border: 1px solid rgb(var(--rule) / 0.14);
+    border-radius: 3px;
+    font-size: 0.88rem;
     color: var(--ink-quiet);
   }
 
@@ -460,11 +448,8 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
   }
 
   .stop-when {
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--amber);
+    font-size: 0.88rem;
+    color: var(--accent);
   }
 
   .stop-role {
@@ -476,7 +461,7 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
     margin: 2rem 0 0.5rem;
     font-family: var(--font-display);
     font-size: 1.25rem;
-    font-weight: 500;
+    font-weight: 700;
   }
 
   .body :global(p) {
@@ -506,21 +491,18 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
 
   .tags li {
     padding: 0.2rem 0.65rem;
-    border: 1px solid rgb(232 236 246 / 0.16);
-    border-radius: 999px;
-    font-size: 0.8rem;
+    border: 1px solid rgb(var(--rule) / 0.16);
+    border-radius: 3px;
+    font-size: 0.88rem;
     color: var(--ink-quiet);
   }
 
   .links a {
     display: inline-block;
     padding: 0.45rem 1rem;
-    border: 1px solid rgb(242 180 90 / 0.4);
-    border-radius: 999px;
+    border: 1px solid rgb(var(--accent-rgb) / 0.4);
+    border-radius: 3px;
     text-decoration: none;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
+    font-size: 0.88rem;
   }
 </style>

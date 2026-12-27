@@ -23,7 +23,7 @@ const MAX_KB = 150;
 // Sections whose page was built (a section exists while its constellation is drawn).
 const SECTIONS = ['research', 'projects', 'hobbies', 'path', 'learning', 'writing'];
 const SHOTS = [
-  ['home', '/'],
+  ['home', '/night'],
   ['sky', '/sky'],
   ...SECTIONS.filter((id) => existsSync(`dist/${id}.html`)).map((id) => [id, `/${id}`]),
 ];

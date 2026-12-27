@@ -26,7 +26,7 @@ async function open(page: Page, { low = true } = {}): Promise<void> {
   // page loads; parallax would lean the view to the top-left corner. Start with it at the centre.
   const viewport = page.viewportSize();
   if (viewport) await page.mouse.move(viewport.width / 2, viewport.height / 2);
-  await page.goto(`/?${QUERY}${low ? '&quality=low' : ''}`);
+  await page.goto(`/night?${QUERY}${low ? '&quality=low' : ''}`);
   await expect(page.locator('[data-landing]')).toHaveAttribute('data-scene', 'live', { timeout: 90_000 });
 }
 
@@ -70,7 +70,7 @@ test.describe('landing @landing', () => {
       await held;
       await route.continue();
     });
-    await page.goto(`/?${QUERY}&quality=low`);
+    await page.goto(`/night?${QUERY}&quality=low`);
     await expect(place(page)).toHaveAttribute('data-scene', 'poster');
     await expect(page.locator('[data-poster] img')).toBeVisible();
     expect(await page.locator('[data-poster] img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
@@ -86,7 +86,7 @@ test.describe('landing @landing', () => {
     await expect(page.getByRole('heading', { level: 1, name: site.name })).toBeVisible();
     if (site.oneLiner) await expect(page.locator('[data-sign]').getByText(site.oneLiner)).toBeVisible();
     else await expect(page.locator('[data-sign] .name p')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: site.marker.lookUp })).toBeVisible();
+    await expect(page.getByRole('button', { name: site.marker.lookUp, exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: site.marker.downloadCv })).toHaveAttribute('href', '/cv.pdf');
     await expect(page.getByRole('link', { name: site.marker.getInTouch })).toHaveAttribute('href', `mailto:${site.links.email}`);
   });
@@ -154,7 +154,7 @@ test.describe('landing @landing', () => {
         await held;
         await route.continue();
       });
-      await page.goto(`/?${QUERY}&quality=low`);
+      await page.goto(`/night?${QUERY}&quality=low`);
       await expect(place(page)).toHaveAttribute('data-scene', 'poster');
       const img = page.locator('[data-sign-cutout] img');
       await expect(img).toBeVisible();
@@ -179,26 +179,33 @@ test.describe('landing @landing', () => {
     }
   });
 
-  for (const how of ['wheel', 'swipe', 'button', 'key'] as const) {
+  for (const how of ['wheel', 'swipe', 'button', 'prompt', 'open sky', 'key'] as const) {
     test(`LU-1: ${how} tilts the view to the sky, and the way back returns it (LU-2)`, async ({ page, isMobile }) => {
       test.skip(how === 'swipe' && !isMobile, 'Swipes are a touch gesture');
       await open(page);
       const places = await trackPlaces(page);
       if (how === 'wheel') await page.mouse.wheel(0, 300);
       if (how === 'swipe') await swipe(page, 600, 200);
-      if (how === 'button') await page.getByRole('button', { name: site.marker.lookUp }).click();
+      if (how === 'button') await page.getByRole('button', { name: site.marker.lookUp, exact: true }).click();
+      if (how === 'prompt') await page.locator('[data-prompt]').click();
+      if (how === 'open sky') {
+        // Right of the prompt, over the hills: nothing there but the view.
+        const { width, height } = page.viewportSize()!;
+        await page.mouse.click(width * 0.92, height * 0.5);
+      }
       if (how === 'key') await page.keyboard.press('ArrowUp');
       await expect(place(page)).toHaveAttribute('data-view', 'sky', { timeout: 20_000 });
       expect(await places()).toEqual(['rising', 'sky']);
       expect(await page.evaluate(() => window.__view?.lift)).toBe(1);
+      await expect(page.locator('[data-prompt]')).toBeHidden();
 
-      // Back down the same way (the button for "button").
+      // Back down the same way (the button for the clicks).
       if (how === 'wheel') {
         await page.waitForTimeout(300); // a new wheel gesture
         await page.mouse.wheel(0, -300);
       }
       if (how === 'swipe') await swipe(page, 200, 600);
-      if (how === 'button') await page.getByRole('button', { name: site.marker.lookDown }).click();
+      if (how === 'button' || how === 'prompt' || how === 'open sky') await page.getByRole('button', { name: site.marker.lookDown }).click();
       if (how === 'key') await page.keyboard.press('ArrowDown');
       await expect(place(page)).toHaveAttribute('data-view', 'ground', { timeout: 20_000 });
       expect(await page.evaluate(() => window.__view?.lift)).toBe(0);

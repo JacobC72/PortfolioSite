@@ -1,0 +1,316 @@
+---
+/**
+ * PG-4: one tab of the plain view, light and with no 3D and no client JavaScript: Back to the
+ * opening page, the name, contact links and CV, the joined tabs (each a real page, so they can be
+ * linked to and the browser's Back works), then the tab's content through the slot. An item's dates
+ * sit in their own column.
+ */
+import { getEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import type { OgKey } from '../layouts/og';
+import { loadSections } from '../sky/content';
+import { contactLinks } from './panel-view';
+
+interface Props {
+  /** The tab showing: a section's id, or 'about'. */
+  tab: string;
+  title: string;
+  description: string;
+  og?: OgKey;
+}
+
+const { tab, title, description, og } = Astro.props;
+const [siteEntry, about, sections] = await Promise.all([getEntry('site', 'site'), getEntry('about', 'about'), loadSections()]);
+if (!siteEntry) throw new Error('src/content/site.yaml is missing');
+if (!about) throw new Error('src/content/about/about.mdx is missing');
+const site = siteEntry.data;
+const copy = site.plain;
+// Path (education and experience) comes first after About, as on a CV; then the key's order.
+const ordered = [...sections.filter((s) => s.id === 'path'), ...sections.filter((s) => s.id !== 'path')];
+const tabs = [
+  { id: 'about', label: about.data.title, href: '/plain' },
+  ...ordered.map((s) => ({ id: s.id as string, label: s.label, href: `/plain/${s.id}` })),
+];
+const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '/cv.pdf', download: true }];
+---
+
+<Base title={title} description={description} og={og} light>
+  <a class="skip" href="#work">{copy.skip}</a>
+  <div class="page">
+    <header>
+      <a class="back" href="/">{copy.back}</a>
+      <h1>{site.name}</h1>
+      {site.oneLiner && <p class="one-liner">{site.oneLiner}</p>}
+      <ul class="contact">
+        {
+          contact.map((l) => (
+            <li>
+              <a href={l.href} download={l.download}>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </header>
+
+    <nav aria-label={copy.contents}>
+      <ul class="tabs">
+        {
+          tabs.map((t) => (
+            <li>
+              <a href={t.href} aria-current={t.id === tab ? 'page' : undefined}>
+                {t.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <main id="work" tabindex="-1"><slot /></main>
+
+    <footer>
+      <p>{site.credits.terrain}</p>
+      <p>{site.credits.milkyWay.text} <a href={site.credits.milkyWay.url} rel="license">{site.credits.milkyWay.licence}</a></p>
+    </footer>
+  </div>
+</Base>
+
+<style>
+  .page {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 1.25rem max(3vw, 1.25rem) 4rem;
+  }
+
+  .skip {
+    position: absolute;
+    left: 1rem;
+    top: -10rem;
+    padding: 0.5rem 1rem;
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .skip:focus {
+    top: 1rem;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .back:hover {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+
+  h1 {
+    margin: 2rem 0 0;
+    font-size: clamp(2.2rem, 1.7rem + 2vw, 3.3rem);
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .one-liner {
+    margin: 0.5rem 0 0;
+    font-size: 1.15rem;
+    color: var(--ink-quiet);
+  }
+
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.6rem;
+    margin: 0.4rem 0 1.6rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .contact a {
+    display: inline-block;
+    padding: 0.5rem 0;
+    text-underline-offset: 0.2em;
+  }
+
+  /* One joined row; each box overlaps its neighbour by the width of a line. */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0 0 1px 1px;
+    list-style: none;
+  }
+
+  .tabs li {
+    display: flex;
+    flex: 1 1 auto;
+    margin: 0 0 -1px -1px;
+  }
+
+  .tabs a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .tabs a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .tabs [aria-current] {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .tabs [aria-current]:hover {
+    color: #fff;
+  }
+
+  /* The ring shows above the neighbouring boxes. */
+  .tabs a:focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+
+  main:focus {
+    outline: none;
+  }
+
+  main :global(section > h2) {
+    margin: 2.2rem 0 0;
+    font-size: clamp(1.75rem, 1.2rem + 2.6vw, 2.3rem);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  main :global(.lead) {
+    max-width: 66ch;
+    margin: 0.6rem 0 0;
+    color: var(--ink-quiet);
+  }
+
+  main :global(.bio) {
+    max-width: 66ch;
+    margin-top: 1rem;
+  }
+
+  main :global(.bio p) {
+    margin: 0 0 1rem;
+  }
+
+  /* An item: its context and dates in the left column, everything else in the right. */
+  main :global(article) {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    column-gap: 2rem;
+    margin-top: 1.6rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid rgb(var(--rule) / 0.2);
+  }
+
+  main :global(article > *) {
+    grid-column: 2;
+    max-width: 42rem;
+  }
+
+  main :global(article > header) {
+    display: contents;
+  }
+
+  main :global(article > header > *) {
+    grid-column: 2;
+    max-width: 42rem;
+  }
+
+  main :global(article > header > .meta) {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    flex-direction: column;
+    margin: 0;
+    font-size: 1rem;
+    color: var(--ink-quiet);
+  }
+
+  /* A hobby's activities: their own full-width rows under it. */
+  main :global(article > article) {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  footer {
+    margin-top: 4rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgb(var(--rule) / 0.2);
+    font-size: 0.85rem;
+    color: var(--ink-quiet);
+  }
+
+  footer p {
+    margin: 0.3rem 0 0;
+  }
+
+  @media (max-width: 44rem) {
+    /* Two columns, so no tab is hidden off the side. */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .tabs a {
+      padding: 0.4rem;
+    }
+
+    main :global(article) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    main :global(article > *),
+    main :global(article > header > *),
+    main :global(article > header > .meta) {
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    main :global(article > header > .meta) {
+      margin-bottom: 0.3rem;
+    }
+  }
+
+  /* Printing: no navigation, links spelled out. */
+  @media print {
+    .skip,
+    .back,
+    nav {
+      display: none;
+    }
+
+    .page {
+      max-width: none;
+      padding: 0;
+    }
+
+    .contact a::after {
+      content: ' (' attr(href) ')';
+      font-size: 0.85em;
+    }
+  }
+</style>

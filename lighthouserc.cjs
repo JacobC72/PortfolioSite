@@ -16,7 +16,7 @@ const query = `?t=${heroTime}&seed=1&kp=5`;
 module.exports = {
   ci: {
     collect: {
-      url: ['/plain', '/research/multimodal-rag', '/projects'].map((p) => base + p + query),
+      url: ['/', '/plain', '/research/multimodal-rag', '/projects'].map((p) => base + p + query),
       // Five, not three: a busy machine adds stray long tasks with no work in them (the OS not
       // scheduling the browser), and the median of five rides them out.
       numberOfRuns: 5,

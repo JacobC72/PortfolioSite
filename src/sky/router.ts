@@ -7,7 +7,7 @@
  *   so one Back always returns to the sky.
  * - Closing goes back if we pushed the entry (the one before is the sky), otherwise (a direct
  *   visit) replaces it with `/sky`.
- * - Looking up or down replaces `/` with `/sky` or back, so Back never tilts the view.
+ * - Looking up or down replaces `/night` with `/sky` or back, so Back never tilts the view.
  * - Looking down with a panel open closes it and goes on down to the ground.
  * - Opening a page from the ground (the corner menu) pushes it and looks up on the way. A page
  *   with no star (About) opens over the sky at rest.
@@ -51,7 +51,7 @@ export type Effect =
   | { type: 'rise' }
   | { type: 'fall' };
 
-export const GROUND = '/';
+export const GROUND = '/night';
 export const SKY = '/sky';
 
 /** The state on load: where the page starts, and the panel it was built with (if any). */

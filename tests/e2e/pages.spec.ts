@@ -48,11 +48,11 @@ test.describe('pages @pages', () => {
   });
 
   test('PG-4, SW-1: the plain view link and the menu show on every sky route', async ({ page, request }) => {
-    for (const path of ['/', '/sky', '/research/formality-bias', '/research', '/about']) {
+    for (const path of ['/night', '/sky', '/research/formality-bias', '/research', '/about']) {
       const html = await (await request.get(path)).text();
       expect(html, path).toContain('href="/plain"');
     }
-    await open(page, '/');
+    await open(page, '/night');
     await expect(page.getByRole('link', { name: site.menu.plainView })).toBeVisible();
     await expect(summary(page)).toBeVisible();
     await open(page, '/research/formality-bias');
@@ -102,7 +102,7 @@ test.describe('pages @pages', () => {
   });
 
   test('SW-1: a section from the menu on the ground looks up and opens it; Back returns', async ({ page, isMobile }) => {
-    await open(page, '/');
+    await open(page, '/night');
     if (isMobile) await summary(page).tap();
     else await summary(page).click();
     const link = menu(page).locator('a[href="/projects"]');
@@ -117,7 +117,7 @@ test.describe('pages @pages', () => {
     await page.goBack();
     await expect(page.locator('[data-panel]')).toHaveCount(0);
     await expect(page.locator('[data-landing]')).toHaveAttribute('data-view', 'ground');
-    expect(pathOf(page)).toBe('/');
+    expect(pathOf(page)).toBe('/night');
   });
 
   test('PG-6: About opens in place over the whole sky, with email and the CV', async ({ page, isMobile }) => {
@@ -168,7 +168,7 @@ test.describe('pages @pages', () => {
 
     // The landing doesn't wait: it is the scene.
     scripts.length = 0;
-    await page.goto(`/?${QUERY}`);
+    await page.goto(`/night?${QUERY}`);
     await expect(page.locator('[data-landing]')).toHaveAttribute('data-scene', 'live', { timeout: 90_000 });
   });
 
@@ -309,8 +309,22 @@ test.describe('templates @pages', () => {
   });
 });
 
-test.describe('plain view @pages', () => {
-  test('PG-4: /plain has no canvas or scripts, and every star\'s title', async ({ page }) => {
+test.describe('opening page and plain view @pages', () => {
+  test('the opening page offers the two views, each box a link', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('h1')).toHaveCount(1);
+    expect(await page.locator('main a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual(['/plain', '/night']);
+    expect(await page.locator('canvas, script[src], script[type="module"]').count()).toBe(0);
+    // The whole box is the button: click a corner, away from the words.
+    const box = (await page.locator('main a').first().boundingBox())!;
+    await page.mouse.click(box.x + box.width - 6, box.y + box.height - 6);
+    await expect(page).toHaveURL(/\/plain$/);
+    // Back returns to the choice.
+    await page.locator('header a[href="/"]').click();
+    expect(pathOf(page)).toBe('/');
+  });
+
+  test('PG-4: the tabs have no canvas or scripts, and every star\'s title', async ({ page }) => {
     await open(page, '/sky');
     const titles = await page.locator('[data-sky] [data-star]').evaluateAll((els) => els.map((e) => e.getAttribute('data-title') ?? ''));
     expect(titles.length).toBeGreaterThan(10);
@@ -319,35 +333,42 @@ test.describe('plain view @pages', () => {
       if (r.resourceType() === 'script') scripts.push(r.url());
     });
     await page.goto('/plain');
-    await expect(page.locator('h1')).toHaveText(site.name);
-    expect(await page.locator('canvas, script[src], script[type="module"]').count()).toBe(0);
-    expect(scripts).toEqual([]);
-    const text = (await page.locator('main').textContent()) ?? '';
-    for (const t of titles) expect(text, t).toContain(t);
-    // One h1; headings never skip a level.
-    const levels = await page.locator('h1, h2, h3, h4, h5, h6').evaluateAll((hs) => hs.map((h) => Number(h.tagName[1])));
-    expect(levels.filter((l) => l === 1)).toHaveLength(1);
-    for (let i = 1; i < levels.length; i++) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(1);
-    // Path comes first after About, in the contents and the page.
-    expect(await page.locator('main > section').evaluateAll((s) => s.map((e) => e.id).slice(0, 3))).toEqual(['about', 'path', 'research']);
-    expect(await page.locator('.contents li a').evaluateAll((as) => as.map((a) => a.getAttribute('href')).slice(0, 3))).toEqual(['#about', '#path', '#research']);
-    // Section headings are clearly larger than the item titles.
-    const size = (sel: string) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-    expect(await size('main > section > h2')).toBeGreaterThan((await size('main h3')) * 1.2);
-    // The way back, and the skip link to the work.
-    await expect(page.locator('a[href="/"]')).toBeVisible();
+    // It opens on About; Path comes next.
+    const tabs = page.locator('.tabs a');
+    const hrefs = await tabs.evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+    expect(hrefs).toEqual(['/plain', '/plain/path', '/plain/research', '/plain/projects', '/plain/hobbies', '/plain/learning']);
     await page.keyboard.press('Tab');
     await expect(page.locator('a[href="#work"]')).toBeFocused();
     await expect(page.locator('a[href="#work"]')).toBeInViewport();
+    let text = '';
+    for (const href of hrefs) {
+      await page.locator(`.tabs a[href="${href}"]`).click();
+      await expect(page.locator('.tabs [aria-current="page"]')).toHaveAttribute('href', href);
+      expect(pathOf(page)).toBe(href);
+      await expect(page.locator('h1')).toHaveText(site.name);
+      expect(await page.locator('canvas, script[src], script[type="module"]').count()).toBe(0);
+      text += (await page.locator('main').textContent()) ?? '';
+      // One h1; headings never skip a level.
+      const levels = await page.locator('h1, h2, h3, h4, h5, h6').evaluateAll((hs) => hs.map((h) => Number(h.tagName[1])));
+      expect(levels.filter((l) => l === 1)).toHaveLength(1);
+      for (let i = 1; i < levels.length; i++) expect(levels[i]! - levels[i - 1]!, href).toBeLessThanOrEqual(1);
+      // Nothing runs off the side.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), href).toBeLessThanOrEqual(0);
+    }
+    for (const t of titles) expect(text, t).toContain(t);
+    expect(scripts).toEqual([]);
+    // Section headings are clearly larger than the item titles.
+    const size = (sel: string) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+    expect(await size('main > section > h2')).toBeGreaterThan((await size('main h3')) * 1.2);
   });
 });
 
 test.describe('accessibility @pages', () => {
   // axe (the engine behind Lighthouse's accessibility audit) on the plain view, About and a
   // research page with the scene live: nothing serious or critical.
-  for (const path of ['/plain', '/about', '/research/multimodal-rag']) {
+  for (const path of ['/', '/plain', '/plain/research', '/plain/hobbies', '/about', '/research/multimodal-rag']) {
     test(`axe finds no serious problems on ${path}`, async ({ page }) => {
-      if (path === '/plain') await page.goto(path);
+      if (path === '/' || path.startsWith('/plain')) await page.goto(path);
       else await open(page, path);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
@@ -360,7 +381,7 @@ test.describe('without JavaScript @pages', () => {
   test.use({ javaScriptEnabled: false });
 
   test('PG-4, SW-1: the menu opens and /about, /plain and a section read', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/night');
     if (isMobile) await summary(page).tap();
     else await summary(page).click();
     await expect(menu(page).locator('ul')).toBeVisible();
@@ -380,7 +401,7 @@ test.describe('without JavaScript @pages', () => {
     for (const path of paths) {
       const res = await page.goto(path);
       expect(res?.status(), path).toBe(200);
-      // The page's one h1: the signpost's name on /, the panel's title on a page with a panel.
+      // The page's one h1: the signpost's name on /night, the panel's title on a page with a panel.
       await expect(page.locator('h1'), path).toHaveCount(1);
       await expect(page.locator('h1'), path).toBeVisible();
     }
@@ -394,7 +415,7 @@ test.describe('without JavaScript @pages', () => {
     await note.scrollIntoViewIfNeeded();
     await expect(note).toBeVisible();
     expect(await note.evaluate((n) => n.textContent)).toBe(fallback);
-    await page.goto('/plain');
+    await page.goto('/plain/research');
     await expect(page.locator('[data-explainer="placeholder"] .fallback')).toHaveText(fallback);
   });
 });

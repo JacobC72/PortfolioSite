@@ -1,0 +1,11 @@
+---
+// Creative View (LS, LU): the night scene on the ground, with the signpost; look up to the sky.
+import { getEntry } from 'astro:content';
+import SkyStage from '../components/SkyStage.astro';
+
+const entry = await getEntry('site', 'site');
+if (!entry) throw new Error('src/content/site.yaml is missing');
+const site = entry.data;
+---
+
+<SkyStage site={site} title={site.nightPage.title} description={site.nightPage.description} start="ground" og="home" />

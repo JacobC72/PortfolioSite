@@ -1,6 +1,6 @@
 ---
 /**
- * The one stage every sky route shares: `/` (the landing, on the ground), `/sky` (already
+ * The one stage every sky route shares: `/night` (the landing, on the ground), `/sky` (already
  * looking up) and each item's page (in the sky, with that item's panel open; PG-3). A still of
  * the night scene at first paint crossfades into the live canvas (LS-1); the signpost marker
  * stands in the foreground (LS-6); the constellations and the key show in the sky (LU-3, SN-6).
@@ -17,7 +17,7 @@ import Scene from '../scene/Scene';
 import SceneOnInteraction from '../scene/SceneOnInteraction';
 import CornerMenu from './CornerMenu.astro';
 import Signpost from './Signpost.astro';
-// Imported for their styles: a panel fetched on /, /sky or another item's page must be styled too,
+// Imported for their styles: a panel fetched on /night, /sky or another item's page must be styled too,
 // explainers included.
 import Panel from './Panel.astro';
 import ExplainerFrame from './explainers/ExplainerFrame.astro';
@@ -60,7 +60,7 @@ void ExplainerFrame;
     data-start={start}
     data-view={view}
     data-panels={starless.join(' ')}
-    data-title-ground={site.name}
+    data-title-ground={site.nightPage.title}
     data-title-sky={site.skyPage.title}
     style={`--lift:${view === 'sky' ? 1 : 0}`}
   >
@@ -93,10 +93,12 @@ void ExplainerFrame;
     <SkyKey site={site} />
     <Signpost site={site} main={start === 'ground'} />
 
-    <p class="prompt" aria-hidden="true">
+    <!-- LU-1: the way up, said plainly in the middle of the view; the whole of it is a button. -->
+    <button type="button" class="prompt" data-prompt>
+      <svg viewBox="0 0 36 16" aria-hidden="true"><path d="M2 14 L18 2 L34 14"></path></svg>
       <span class="prompt-scroll">{site.marker.scrollPrompt}</span>
       <span class="prompt-swipe">{site.marker.swipePrompt}</span>
-    </p>
+    </button>
 
     <!-- LU-2: the way back from the sky, for touch and keyboard users (shown in the sky only). -->
     <button type="button" class="back" data-look-down hidden={view !== 'sky'}>
@@ -112,7 +114,7 @@ void ExplainerFrame;
 
     <slot />
   </main>
-  <noscript><style>[data-look-up], [data-look-down] { display: none; } .landing .unsupported { display: block; }</style></noscript>
+  <noscript><style>[data-look-up], [data-look-down], [data-prompt] { display: none; } .landing .unsupported { display: block; }</style></noscript>
 </Base>
 
 <script>
@@ -154,17 +156,14 @@ void ExplainerFrame;
     align-items: center;
     gap: 0.6em;
     padding: 0.7rem 1.1rem;
-    border: 1px solid rgb(242 180 90 / 0.35);
-    border-radius: 999px;
-    background: rgb(5 7 15 / 0.55);
-    color: var(--amber);
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 1rem;
+    text-shadow: var(--legible);
     white-space: nowrap;
     cursor: pointer;
-    backdrop-filter: blur(6px);
   }
 
   .back[hidden] {
@@ -182,7 +181,7 @@ void ExplainerFrame;
   }
 
   .back:hover {
-    background: rgb(5 7 15 / 0.8);
+    color: var(--accent);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -244,20 +243,56 @@ void ExplainerFrame;
     display: block;
   }
 
-  /* A quiet prompt at the bottom edge: scroll on desktop, swipe on touch. */
-  /* Bottom right, over the dark slope: the lake makes the centre too bright to read it. */
+  /* Over the sky, clear of the signpost and above the moon; it goes as the view tilts up. */
   .prompt {
     position: absolute;
-    right: 1.5rem;
-    bottom: max(1.25rem, env(safe-area-inset-bottom));
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--ink-quiet);
+    left: 50%;
+    /* Never up against the readout in a short window. */
+    top: max(9%, 5rem);
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    gap: 0.7rem;
+    padding: 1rem 1.5rem;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 600 1.75rem/1.2 var(--font-body);
+    white-space: nowrap;
+    text-shadow: var(--legible);
+    cursor: pointer;
     opacity: calc(1 - var(--lift, 0) * 3);
-    pointer-events: none;
+  }
+
+  .prompt svg {
+    width: 2.4rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 1px 2px rgb(3 5 12 / 0.9));
+  }
+
+  .prompt:hover {
+    color: var(--accent);
+  }
+
+  .landing[data-view='sky'] .prompt,
+  .landing[data-scene='failed'] .prompt {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .prompt svg {
+      animation: beckon 2.4s ease-in-out infinite;
+    }
+  }
+
+  @keyframes beckon {
+    50% {
+      translate: 0 -0.5rem;
+    }
   }
 
   .prompt-swipe {
@@ -276,7 +311,8 @@ void ExplainerFrame;
 
   @media (orientation: portrait) {
     .prompt {
-      right: 1rem;
+      top: max(17%, 8.25rem);
+      font-size: 1.35rem;
     }
   }
 </style>

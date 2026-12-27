@@ -40,6 +40,7 @@
     "@astrojs/mdx": "^8.1.6",
     "@astrojs/react": "^7.1.9",
     "@astrojs/sitemap": "^3.7.6",
+    "@fontsource-variable/overpass": "^6.0.0",
     "@react-three/fiber": "9.8.2",
     "astro": "^7.4.13",
     "astronomy-engine": "2.1.19",

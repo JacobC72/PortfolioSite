@@ -202,17 +202,26 @@ export const siteSchema = z.object({
     navLabel: z.string().min(1),
     about: z.string().min(1),
     plainView: z.string().min(1),
+    /** The link back to the opening page. */
+    back: z.string().min(1),
   }),
-  /** PG-4: the plain view, /plain: the whole site on one page with no 3D. */
+  /** The opening page: a choice of two views, each a box with a title and a line. */
+  welcome: z.object({
+    heading: z.string().min(1),
+    choose: z.string().min(1),
+    plain: z.object({ title: z.string().min(1), text: z.string().min(1) }),
+    creative: z.object({ title: z.string().min(1), text: z.string().min(1) }),
+  }),
+  /** PG-4: the plain view, /plain: the whole site in tabs, with no 3D. */
   plain: z.object({
     title: z.string().min(1),
     description: z.string().min(1),
     /** The skip link to the first section. */
     skip: z.string().min(1),
-    /** The heading of the in-page list of sections. */
+    /** The tabs' name, for screen readers. */
     contents: z.string().min(1),
-    /** The link back to the 3D site. */
-    nightView: z.string().min(1),
+    /** The link back to the opening page. */
+    back: z.string().min(1),
   }),
   /** The credit the OS terrain's licence asks for: under each trail, and at the foot of /plain. */
   credits: z.object({
@@ -227,6 +236,8 @@ export const siteSchema = z.object({
     /** Shown when the browser has neither WebGPU nor WebGL 2. */
     unsupported: z.string().min(1),
   }),
+  /** The /night route: Creative View, on the ground. */
+  nightPage: z.object({ title: z.string().min(1), description: z.string().min(1) }),
   /** The /sky route: the landing, already looking up. */
   skyPage: z.object({ title: z.string().min(1), description: z.string().min(1) }),
   sky: z.object({

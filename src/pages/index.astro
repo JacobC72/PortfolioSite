@@ -1,12 +1,126 @@
 ---
-// The landing (LS, LU): the night scene on the ground, with the signpost; look up to the sky.
+/**
+ * The opening page: a choice of two views, light, with no 3D and
+ * no JavaScript. A picture behind it waits for the scene's rework.
+ */
 import { getEntry } from 'astro:content';
-import SkyStage from '../components/SkyStage.astro';
+import Base from '../layouts/Base.astro';
 import { personLd } from '../layouts/person';
 
 const entry = await getEntry('site', 'site');
 if (!entry) throw new Error('src/content/site.yaml is missing');
 const site = entry.data;
+const { name, description, welcome } = site;
+const views = [
+  { href: '/plain', ...welcome.plain },
+  { href: '/night', ...welcome.creative },
+];
 ---
 
-<SkyStage site={site} title={site.name} description={site.description} start="ground" og="home" jsonLd={await personLd(site)} />
+<Base title={name} description={description} og="home" jsonLd={await personLd(site)} light>
+  <main>
+    <div class="choice">
+      <h1>{welcome.heading}</h1>
+      <p class="choose">{welcome.choose}</p>
+      <ul>
+        {
+          views.map((v) => (
+            <li>
+              <a href={v.href}>
+                <h2>{v.title}</h2>
+                <p>{v.text}</p>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </main>
+</Base>
+
+<style>
+  main {
+    display: grid;
+    align-items: center;
+    min-height: 100dvh;
+    padding: 2rem max(5vw, 1.25rem);
+  }
+
+  .choice {
+    width: min(64em, 100%);
+    margin: 0 auto;
+  }
+
+  h1,
+  .choose {
+    margin: 0;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 1.2rem + 2.4vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  .choose {
+    margin: 0.5em 0 1.7em;
+    font-size: 1.3em;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The whole box is the link. */
+  a {
+    display: block;
+    height: 100%;
+    min-height: 13em;
+    padding: 1.7em 1.8em 2em;
+    border: 1.5px solid var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  a:hover {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+
+  a:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  h2 {
+    margin: 0 0 0.5em;
+    font-size: 1.65em;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  a p {
+    margin: 0;
+    font-size: 1.08em;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 40rem) {
+    ul {
+      grid-template-columns: 1fr;
+      gap: 1.1em;
+    }
+
+    a {
+      min-height: 0;
+      padding: 1.3em 1.4em 1.5em;
+    }
+  }
+</style>

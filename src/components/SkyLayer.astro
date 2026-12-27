@@ -197,7 +197,7 @@ const size = (m: number) => 16 - 2 * m;
     width: 1.75rem;
     height: 1.75rem;
     translate: -50% -50%;
-    border: 2px solid var(--amber);
+    border: 2px solid var(--accent);
     border-radius: 50%;
     scale: calc(1 / 1.6);
   }
@@ -206,16 +206,14 @@ const size = (m: number) => 16 - 2 * m;
     scale: 1;
   }
 
-  /* Constellation names: small spaced capitals, like a star atlas; a soft dark halo keeps them
+  /* Constellation names; a soft dark halo keeps them
    * readable over the bright band of the Milky Way. They fade in after the lines. */
   .label {
     position: absolute;
     translate: -50% -50%;
     padding: 0.4rem 0.2rem;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
+    font-size: 1.1rem;
+    font-weight: 600;
     white-space: nowrap;
     color: var(--ink);
     text-shadow:
@@ -233,7 +231,6 @@ const size = (m: number) => 16 - 2 * m;
       white-space: normal;
       text-align: center;
       line-height: 1.35;
-      letter-spacing: 0.2em;
     }
   }
 
@@ -246,16 +243,16 @@ const size = (m: number) => 16 - 2 * m;
 
   .label.active,
   .label.focused {
-    color: var(--amber);
+    color: var(--accent);
   }
 
   .label.focused {
-    outline: 2px solid var(--amber);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
-    border-radius: 0.3rem;
+    border-radius: 4px;
   }
 
-  /* The label: title and one line, in dark glass beside the star (SN-2). */
+  /* The label: title and one line, on a solid ground beside the star (SN-2). */
   .tip {
     position: absolute;
     left: 0;
@@ -263,9 +260,8 @@ const size = (m: number) => 16 - 2 * m;
     max-width: min(20rem, calc(100vw - 2rem));
     padding: 0.55rem 0.8rem 0.6rem;
     border: 1px solid rgb(232 236 246 / 0.14);
-    border-radius: 0.6rem;
-    background: rgb(8 11 24 / 0.78);
-    backdrop-filter: blur(8px);
+    border-radius: 4px;
+    background: var(--panel);
     color: var(--ink);
     pointer-events: none;
   }
@@ -286,15 +282,12 @@ const size = (m: number) => 16 - 2 * m;
     display: none;
   }
 
-  /* Context and dates, in the small amber capitals of the cards' meta line. */
+  /* Context and dates, in the accent colour. */
   .tip small {
     display: block;
     margin-top: 0.3rem;
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--amber);
+    font-size: 0.88rem;
+    color: var(--accent);
   }
 
   .tip small:empty {
@@ -304,7 +297,7 @@ const size = (m: number) => 16 - 2 * m;
   .tip span {
     display: block;
     margin-top: 0.2rem;
-    font-size: 0.82rem;
+    font-size: 0.88rem;
     line-height: 1.4;
     color: var(--ink-quiet);
   }

@@ -50,15 +50,11 @@ const forming = stars.some((s) => s.status === 'forming');
     top: max(0.75rem, env(safe-area-inset-top));
     width: fit-content;
     max-width: calc(100% - 4.5rem - min(32rem, 42vw));
-    padding: 0.4rem 0.7rem;
-    border: 1px solid rgb(232 236 246 / 0.12);
-    border-radius: 0.6rem;
-    background: rgb(5 7 15 / 0.45);
-    backdrop-filter: blur(6px);
-    font-family: var(--font-mono);
-    font-size: 0.62rem;
-    letter-spacing: 0.04em;
-    color: var(--ink-quiet);
+    padding: 0.4rem 0;
+    text-shadow: var(--legible);
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--ink);
     /* Off on the ground, like the constellations (SkyLayer.astro). */
     opacity: 0;
     visibility: hidden;
@@ -113,9 +109,7 @@ const forming = stars.some((s) => s.status === 'forming');
   @media (min-width: 75rem) and (min-height: 40rem) {
     .key {
       top: max(1.25rem, env(safe-area-inset-top));
-      padding: 0.45rem 0.8rem;
-      font-size: 0.7rem;
-      letter-spacing: 0.06em;
+      font-size: 0.88rem;
     }
 
     ul {
@@ -129,7 +123,6 @@ const forming = stars.some((s) => s.status === 'forming');
     .key {
       top: calc(max(0.75rem, env(safe-area-inset-top)) + 2.25rem);
       left: 0.75rem;
-      padding: 0.3rem 0.6rem;
       right: 0.75rem;
       width: auto;
       max-width: none;

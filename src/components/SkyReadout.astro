@@ -55,25 +55,19 @@ const copy = JSON.stringify({ moon: readout.moon, kp: readout.kp, phases: readou
     top: max(0.75rem, env(safe-area-inset-top));
     min-height: 2.25rem;
     margin: 0;
-    padding: 0.55rem 1rem;
+    padding: 0;
     box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     row-gap: 0.3rem;
-    /* Wraps (a group at a time) before it reaches the corner buttons (about 13rem wide). */
-    max-width: calc(100% - 17rem);
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
+    /* Wraps (a group at a time) before it reaches the corner buttons (about 18rem wide). */
+    max-width: calc(100% - 22rem);
+    font-size: 0.88rem;
     line-height: 1.1;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--ink-quiet);
-    /* The corner buttons' dark glass: it crosses the bright Milky Way. */
-    border: 1px solid rgb(232 236 246 / 0.12);
-    border-radius: 1.125rem;
-    background: rgb(5 7 15 / 0.55);
-    backdrop-filter: blur(6px);
+    color: var(--ink);
+    /* It crosses the bright Milky Way. */
+    text-shadow: var(--legible);
     /* Gone by a third of the way up, like the scroll prompt. */
     opacity: calc(1 - var(--lift, 0) * 3);
     pointer-events: none;
@@ -106,22 +100,26 @@ const copy = JSON.stringify({ moon: readout.moon, kp: readout.kp, phases: readou
     }
   }
 
-  /* Narrow screens: under the corner buttons, across the width, a group a line. */
+  /* Narrow screens: under the corner buttons, a line each for the place, the
+   * moon and Kp, so no phase name can push Kp off the screen. */
   @media (orientation: portrait), (max-width: 40rem) {
     .readout {
       top: calc(max(0.75rem, env(safe-area-inset-top)) + 2.25rem + 0.5rem);
       left: 0.75rem;
       max-width: calc(100% - 1.5rem);
       min-height: 0;
-      padding: 0.5rem 0.8rem;
       flex-direction: column;
       align-items: flex-start;
-      font-size: 0.6rem;
-      letter-spacing: 0.14em;
-      border-radius: 0.75rem;
+      font-size: 0.88rem;
     }
 
-    .group + .group::before {
+    .group + .group {
+      display: grid;
+      row-gap: 0.3rem;
+    }
+
+    .group + .group::before,
+    .group + .group > span + span:not([hidden])::before {
       content: none;
     }
   }

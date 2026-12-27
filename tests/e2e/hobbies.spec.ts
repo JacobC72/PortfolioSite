@@ -99,7 +99,7 @@ test.describe('hobbies @hobbies', () => {
   });
 
   test('BW-2, PG-4: the plain view has each activity in full under its hobby', async ({ page }) => {
-    await page.goto('/plain');
+    await page.goto('/plain/hobbies');
     await expect(page.locator('#hobbies-hiking > article h4.title')).toHaveCount(3);
     await expect(page.locator('#hobbies-running > article h4.title')).toHaveCount(1);
     await expect(page.locator('#activity-mam-tor .metrics dd').first()).toHaveText('12.2 km');
@@ -230,7 +230,7 @@ test.describe('hobbies @hobbies', () => {
     });
 
     test('PG-4: the plain view has the four stills, no canvas, and the terrain credit', async ({ page }) => {
-      await page.goto('/plain');
+      await page.goto('/plain/hobbies');
       const stills = page.locator('img[src^="/trails/"]');
       await expect(stills).toHaveCount(4);
       for (const img of await stills.all()) {
