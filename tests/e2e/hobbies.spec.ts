@@ -105,102 +105,28 @@ test.describe('hobbies @hobbies', () => {
     await expect(page.locator('#activity-mam-tor .metrics dd').first()).toHaveText('12.2 km');
   });
 
-  test.describe('the trail view', () => {
-    const trail = (page: Page) => page.locator('[data-trail="mam-tor"]');
-    const frames = (page: Page) => trail(page).locator('canvas').evaluate((c: HTMLCanvasElement) => Number(c.dataset.frames ?? 0));
-    const still = (page: Page) => trail(page).locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0);
-    /** The canvas as the visitor sees it, once it has stopped moving. */
-    const picture = async (page: Page) => {
-      let last = -1;
-      await expect.poll(async () => { const was = last; last = await frames(page); return was === last; }, { intervals: [250] }).toBe(true);
-      return (await trail(page).locator('canvas').screenshot()).toString('base64');
-    };
+  test.describe('the flat map', () => {
+    const PATH = '/hobbies/hiking/moel-siabod-snowdon';
+    const map = (page: Page) => page.locator('[data-trail]');
 
-    test('BW-3: loads and draws only once it scrolls into view, then stops rendering', async ({ page }) => {
-      const loaded: string[] = [];
-      page.on('request', (r) => loaded.push(new URL(r.url()).pathname));
-      // A short window, so the trail starts below the panel's fold.
-      await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 420 });
-      await page.goto(ACTIVITY);
-      await page.waitForLoadState('networkidle');
-      expect(loaded.filter((p) => /trail-view|mam-tor\.(bin|json)/.test(p))).toEqual([]);
-      await expect(trail(page)).not.toHaveAttribute('data-state');
-      await trail(page).scrollIntoViewIfNeeded();
-      await expect(trail(page)).toHaveAttribute('data-state', 'drawing');
-      await expect(trail(page)).toHaveAttribute('data-state', 'done');
-      expect(await frames(page)).toBeGreaterThan(5);
-      await page.waitForTimeout(300);
-      const rested = await frames(page);
-      await page.waitForTimeout(700);
-      expect(await frames(page)).toBe(rested);
+    test('BW-3: the route waits until it is seen, then draws itself once', async ({ page }) => {
+      await page.setViewportSize({ width: page.viewportSize()?.width ?? 1280, height: 420 }); // starts below the fold
+      await page.goto(PATH);
+      await expect(map(page)).toHaveAttribute('data-state', 'waiting');
+      await expect(map(page).locator('.line path').first()).toBeHidden();
+      await map(page).locator('.frame').scrollIntoViewIfNeeded();
+      await expect(map(page)).toHaveAttribute('data-state', /drawing|done/);
+      await expect(map(page)).toHaveAttribute('data-state', 'done');
+      await expect(map(page).locator('.line path').first()).toBeVisible();
+      await expect(map(page).locator('canvas, button')).toHaveCount(0);
+      await expect(map(page).locator('img')).toHaveAttribute('alt', /34\.4 km/);
+      await expect(map(page)).toContainText('Contains OS data');
     });
 
-    test('BW-2: a sideways drag and the buttons turn it; an upward swipe still scrolls the panel', async ({ page, isMobile }) => {
+    test('BW-3: reduced motion shows the finished route at once', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      // Short enough that the panel has further to scroll once the trail is in view.
-      await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: 640 });
-      await page.goto(ACTIVITY);
-      await trail(page).locator('.frame').scrollIntoViewIfNeeded();
-      await expect(trail(page)).toHaveAttribute('data-state', 'done');
-      const canvas = trail(page).locator('canvas');
-      const first = await picture(page);
-      // The first input also starts the scene, so on a busy machine a turned frame can take seconds.
-      const drawnSince = (count: number) => expect.poll(() => frames(page), { timeout: 30_000 }).toBeGreaterThan(count);
-      let drawn = await frames(page);
-      const box = await canvas.boundingBox();
-      if (!box) throw new Error('No canvas');
-      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-      const cdp = await page.context().newCDPSession(page);
-      const scrollTop = () => page.locator('[data-panel]').evaluate((p) => p.scrollTop);
-      const before = await scrollTop();
-      /** Eight touch moves of (dx, dy) from the canvas's middle. */
-      const swipe = async (dx: number, dy: number) => {
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-        for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i * dx, y: y + i * dy }] });
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      };
-      if (isMobile) {
-        // The drag is ours, not the browser's: else its leftover fling swallows the next tap, at times.
-        await page.evaluate(() => addEventListener('touchmove', (e) => (document.body.dataset.ours = String(e.defaultPrevented))));
-        await swipe(10, 0);
-        await expect(page.locator('body')).toHaveAttribute('data-ours', 'true');
-      } else {
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-        await page.mouse.move(x + 80, y, { steps: 8 });
-        await page.mouse.up();
-      }
-      await drawnSince(drawn);
-      const dragged = await picture(page);
-      expect(dragged).not.toBe(first);
-      expect(await scrollTop()).toBe(before);
-
-      const right = trail(page).locator('[data-turn="1"]');
-      drawn = await frames(page);
-      await (isMobile ? right.tap() : right.click());
-      await drawnSince(drawn);
-      expect(await picture(page)).not.toBe(dragged);
-
-      const rested = await frames(page);
-      expect(await page.locator('[data-panel]').evaluate((p) => p.scrollHeight - p.clientHeight - p.scrollTop)).toBeGreaterThan(20);
-      if (isMobile) await swipe(0, -10);
-      else {
-        await page.mouse.move(x, y);
-        await page.mouse.wheel(0, 60);
-      }
-      // Slow for the same reason: with software drawing the wheel took 8.6 s to reach the page.
-      await expect.poll(scrollTop, { timeout: 30_000 }).toBeGreaterThan(before);
-      expect(await frames(page)).toBe(rested);
-    });
-
-    test('BW-3: reduced motion shows the finished trail at once', async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(ACTIVITY);
-      await trail(page).locator('.frame').scrollIntoViewIfNeeded();
-      await expect(trail(page)).toHaveAttribute('data-state', 'done');
-      await page.waitForTimeout(500);
-      // The first frame, and one more if the observer reports the canvas's size after it.
-      expect(await frames(page)).toBeLessThanOrEqual(2);
+      await page.goto(PATH);
+      await expect(map(page)).toHaveAttribute('data-state', 'done');
     });
 
     test('BW-2: also runs in a panel opened in place, each time it is opened', async ({ page, isMobile }) => {
@@ -208,36 +134,23 @@ test.describe('hobbies @hobbies', () => {
       await open(page, '/hobbies/hiking');
       for (let i = 0; i < 2; i++) {
         await press(panel(page, '/hobbies/hiking').locator(`a.card[href="${ACTIVITY}"]`));
-        await settled(page, trail(page));
-        await trail(page).locator('.frame').scrollIntoViewIfNeeded();
-        await expect(trail(page)).toHaveAttribute('data-state', 'done');
+        await settled(page, map(page));
+        await map(page).locator('.frame').scrollIntoViewIfNeeded();
+        await expect(map(page)).toHaveAttribute('data-state', 'done');
         await press(panel(page, ACTIVITY).locator('[data-panel-back]'));
         await expect(panel(page, '/hobbies/hiking')).toBeVisible();
       }
     });
 
-    test('without WebGL the still stays, with its text alternative', async ({ page }) => {
-      await page.addInitScript(() => {
-        HTMLCanvasElement.prototype.getContext = () => null;
-      });
-      await page.goto(ACTIVITY);
-      await trail(page).locator('.frame').scrollIntoViewIfNeeded();
-      await expect(trail(page)).toHaveAttribute('data-state', 'failed');
-      await expect.poll(() => still(page)).toBe(true);
-      await expect(trail(page).locator('img')).toHaveAttribute('alt', /Mam Tor.*12\.2 km.*490 m.*2 h 44 min/);
-      await expect(trail(page).locator('canvas')).toHaveCSS('opacity', '0');
-      await expect(trail(page).locator('[data-turn]').first()).toBeHidden();
-    });
-
-    test('PG-4: the plain view has the four stills, no canvas, and the terrain credit', async ({ page }) => {
+    test('PG-4: the plain view has the four maps, no canvas, and the terrain credit', async ({ page }) => {
       await page.goto('/plain/hobbies');
-      const stills = page.locator('img[src^="/trails/"]');
-      await expect(stills).toHaveCount(4);
-      for (const img of await stills.all()) {
+      const maps = page.locator('img[src^="/trails/"]');
+      await expect(maps).toHaveCount(4);
+      for (const img of await maps.all()) {
         await img.scrollIntoViewIfNeeded();
-        await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(1280);
+        await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(Number(await img.getAttribute('width')));
       }
-      await expect(page.locator('canvas, [data-turn]')).toHaveCount(0);
+      await expect(page.locator('canvas, button')).toHaveCount(0);
       await expect(page.locator('footer')).toContainText('Contains OS data © Crown copyright');
       await expect(page.locator('footer')).toContainText('ESA/Gaia/DPAC');
       await expect(page.locator('footer a[rel="license"]')).toHaveText('CC BY-SA 3.0 IGO');
@@ -245,12 +158,12 @@ test.describe('hobbies @hobbies', () => {
 
     test.describe('without JavaScript', () => {
       test.use({ javaScriptEnabled: false });
-      test('the still shows, and no dead buttons', async ({ page }) => {
+      test('the map and its finished route show', async ({ page }) => {
         await page.goto(ACTIVITY);
-        await trail(page).locator('img').scrollIntoViewIfNeeded();
-        await expect(trail(page).locator('img')).toBeVisible();
-        await expect(trail(page).locator('[data-turn]').first()).toBeHidden();
-        await expect(trail(page)).toContainText('Contains OS data');
+        await map(page).locator('img').scrollIntoViewIfNeeded();
+        await expect(map(page).locator('img')).toBeVisible();
+        await expect(map(page).locator('.line path').first()).toBeVisible();
+        await expect(map(page)).toContainText('Contains OS data');
       });
     });
   });

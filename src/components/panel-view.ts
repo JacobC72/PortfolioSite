@@ -3,6 +3,9 @@
  * summary, figures, highlights, a section's entries, tags and links. Shared by the glass panel
  * (Panel.astro) and the plain view (/plain), so both read the same content the same way.
  */
+import { readFileSync } from 'node:fs';
+import { mapRoute, type MapFrame, type MapRoute, type Trail } from '../trails/map';
+import maps from '../trails/maps.json';
 import type { Site } from '../content/schemas';
 import { PLACEHOLDER } from '../content/schemas';
 import { itemText, type Activity, type Item, type Section } from '../sky/content';
@@ -26,17 +29,20 @@ export interface Entry {
   forming: boolean;
 }
 
-/** An activity's trail (BW-2), drawn by Trail.astro. */
+/** An activity's route on its map (BW-2), drawn by TrailMap.astro. */
 export interface TrailFigure {
-  /** Its files in public/trails/. */
+  /** Its pictures in public/trails/: <name>-day.webp and <name>-night.webp. */
   name: string;
-  /** Heights are drawn this many times taller than life. */
-  stretch: number;
   alt: string;
-  scale: string;
   credit: string;
-  turnLeft: string;
-  turnRight: string;
+  route: MapRoute;
+}
+
+/** The route placed on its map, at build time: the page gets only the drawn line. */
+function routeOf(name: string): MapRoute {
+  const frame = (maps as Record<string, MapFrame>)[name];
+  if (!frame) throw new Error(`No map for the trail "${name}": python scripts/data/maps.py ${name} day (then night)`);
+  return mapRoute(JSON.parse(readFileSync(`src/trails/routes/${name}.json`, 'utf8')) as Trail, frame);
 }
 
 export interface PageView {
@@ -133,7 +139,7 @@ export function itemView(site: Site, i: Item): PageView {
 
 /** A featured activity's page (BW-2): its hobby and month, then distance, climb and time. */
 export function activityView(site: Site, a: Activity): PageView {
-  const { title, summary, date, stats, trail, heightScale } = a.entry.data;
+  const { title, summary, date, stats, trail } = a.entry.data;
   const copy = site.hobbies;
   const metrics = [
     ...(stats.distanceKm === undefined ? [] : [{ label: copy.distance, value: formatKm(stats.distanceKm) }]),
@@ -153,12 +159,9 @@ export function activityView(site: Site, a: Activity): PageView {
       : {
           trail: {
             name: trail,
-            stretch: heightScale,
             alt: copy.trail.alt.replace('{title}', title).replace('{figures}', figures),
-            scale: copy.trail.scale.replace('{scale}', String(heightScale)),
             credit: site.credits.terrain,
-            turnLeft: copy.trail.turnLeft,
-            turnRight: copy.trail.turnRight,
+            route: routeOf(trail),
           },
         }),
   };

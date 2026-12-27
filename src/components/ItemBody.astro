@@ -14,7 +14,7 @@
  *   figure, tags, "in progress" for a nebula), or as a timeline (Path).
  * The headings inside a body are the content's own; a content test checks their order.
  */
-import Trail from './Trail.astro';
+import TrailMap from './TrailMap.astro';
 import type { PageView } from './panel-view';
 
 interface Props {
@@ -90,7 +90,7 @@ const Part = ({ 1: 'h2', 3: 'h4', 4: 'h5' } as const)[level];
 }
 {v.figuresNote && <p class="figures-note">{v.figuresNote}</p>}
 
-{v.trail && <Trail trail={v.trail} live={level === 1} />}
+{v.trail && <TrailMap trail={v.trail} live={level === 1} />}
 
 {
   v.highlights.length > 0 && (

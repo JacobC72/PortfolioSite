@@ -6,19 +6,11 @@ import { gzipSync } from 'node:zlib';
 
 const DIR = 'dist/_astro';
 const BUDGET_KB = 450;
-// The trail view (src/trails/trail-view.ts) loads on its own, only on an activity page: its own budgets
-//.
-const TRAIL_VIEW = /^trail-view\./;
-const TRAIL_VIEW_KB = 25;
-const TRAIL_DATA_KB = 60;
-
 let total = 0;
-let trailView = 0;
 for (const file of readdirSync(DIR).filter((f) => f.endsWith('.js'))) {
   const raw = readFileSync(`${DIR}/${file}`);
   const gz = gzipSync(raw, { level: 9 }).length;
-  if (TRAIL_VIEW.test(file)) trailView += gz;
-  else total += gz;
+  total += gz;
   console.log(`${file.padEnd(36)} ${(raw.length / 1024).toFixed(0).padStart(6)} KB raw ${(gz / 1024).toFixed(0).padStart(5)} KB gz`);
 }
 const totalKb = total / 1024;
@@ -26,24 +18,6 @@ console.log(`Scene total ${totalKb.toFixed(0)} KB gz (budget ${BUDGET_KB} KB)`);
 if (totalKb > BUDGET_KB) {
   console.error('Over the scene JavaScript budget.');
   process.exitCode = 1;
-}
-
-// The trail view, then each trail: its relief as it is (Cloudflare doesn't compress an unknown binary
-// type) and its route gzipped.
-const viewKb = trailView / 1024;
-console.log(`Trail view: ${viewKb.toFixed(1)} KB gz (budget ${TRAIL_VIEW_KB} KB)`);
-if (viewKb === 0 || viewKb > TRAIL_VIEW_KB) {
-  console.error(viewKb === 0 ? 'No trail-view chunk: it has been bundled into another script.' : 'Over the trail view budget.');
-  process.exitCode = 1;
-}
-for (const file of readdirSync('dist/trails').filter((f) => f.endsWith('.json'))) {
-  const route = gzipSync(readFileSync(`dist/trails/${file}`), { level: 9 }).length;
-  const kb = (route + readFileSync(`dist/trails/${file.replace('.json', '.bin')}`).length) / 1024;
-  console.log(`Trail ${file.replace('.json', '')}: ${kb.toFixed(0)} KB (budget ${TRAIL_DATA_KB} KB)`);
-  if (kb > TRAIL_DATA_KB) {
-    console.error('Over the trail data budget.');
-    process.exitCode = 1;
-  }
 }
 
 // First load (initial HTML, CSS and poster image under 250 KB): a page's HTML and the

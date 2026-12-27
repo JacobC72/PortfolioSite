@@ -140,8 +140,8 @@ describe('privacy', () => {
   });
 
   it('every committed trail may be published', () => {
-    const files = existsSync('public/trails') ? readdirSync('public/trails').filter((f) => f.endsWith('.json')) : [];
-    for (const f of files) expect(trailProblems(JSON.parse(readFileSync(`public/trails/${f}`, 'utf8'))), f).toEqual([]);
+    const files = existsSync('src/trails/routes') ? readdirSync('src/trails/routes').filter((f) => f.endsWith('.json')) : [];
+    for (const f of files) expect(trailProblems(JSON.parse(readFileSync(`src/trails/routes/${f}`, 'utf8'))), f).toEqual([]);
   });
 });
 

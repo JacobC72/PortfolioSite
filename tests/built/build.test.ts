@@ -115,8 +115,9 @@ describe('the built site', () => {
       'hobbies/running/london-20k.html',
     ]);
     expect(activities.find((p) => p.file.endsWith('mam-tor.html'))?.title).toBe('Mam Tor · Hiking · Jacob Crossley');
-    // A stale content cache once built these without the heightScale default (fix: astro build --force).
-    for (const p of activities) expect(p.html, p.file).toMatch(/data-stretch="[\d.]+"[\s\S]*Heights ×[\d.]+</);
+    // The finished route is in the page itself, so it shows without JavaScript; its raw points are not published.
+    for (const p of activities) expect(p.html, p.file).toMatch(/<path d="M[\d.]+ [\d.]+L/);
+    expect(readdirSync('dist/trails').filter((f) => !f.endsWith('.webp'))).toEqual([]);
     for (const p of activities) expect(meta(p.html, 'og:image'), p.file).toBe(SITE + ogImage('hobbies'));
   });
 

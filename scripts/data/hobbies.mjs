@@ -3,7 +3,7 @@
 //
 //   npm run data:hobbies                            print the totals; write a local shortlist
 //   npm run data:hobbies -- --write                 also write src/content/hobby-stats.json
-//   npm run data:hobbies -- --trail <file> <slug>   write public/trails/<slug>.json from one track
+//   npm run data:hobbies -- --trail <file> <slug>   write src/trails/routes/<slug>.json from one track
 //
 // Totals come from the bulk export's activities.csv or, without one, from list.txt (a hand-made
 // list: see readList). <file> is a GPX, TCX or FIT file in data/raw/strava/activities/.
@@ -74,12 +74,12 @@ async function writeTrail(file, slug, nothingPrivate, clip) {
   const problems = trailProblems(trail);
   if (problems.length) throw new Error(`Not written: ${problems.join('; ')}`);
   const json = `${JSON.stringify(trail)}\n`;
-  await mkdir('public/trails', { recursive: true });
-  await writeFile(`public/trails/${slug}.json`, json);
+  await mkdir('src/trails/routes', { recursive: true });
+  await writeFile(`src/trails/routes/${slug}.json`, json);
   const kept = trail.segments.reduce((n, s) => n + s.length, 0);
   const km = trail.segments.at(-1).at(-1)[3] / 1000;
   console.log(
-    `public/trails/${slug}.json: ${points.length} points to ${kept} in ${trail.segments.length} part(s), ${km.toFixed(1)} km on the map, ${(json.length / 1024).toFixed(0)} KB`,
+    `src/trails/routes/${slug}.json: ${points.length} points to ${kept} in ${trail.segments.length} part(s), ${km.toFixed(1)} km on the map, ${(json.length / 1024).toFixed(0)} KB`,
   );
 }
 

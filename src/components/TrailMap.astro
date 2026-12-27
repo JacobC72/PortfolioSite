@@ -1,0 +1,141 @@
+---
+/**
+ * An activity's route on a flat map (BW-2). The map is a picture made in advance (scripts/data/maps.py);
+ * the route over it is SVG, and draws itself once it scrolls into view (src/trails/mount.ts, BW-3).
+ * Without JavaScript, and on /plain, it is simply there. By night in a panel, by day on /plain.
+ */
+import { MAP_HEIGHT, MAP_WIDTH } from '../trails/map';
+import type { TrailFigure } from './panel-view';
+
+interface Props {
+  trail: TrailFigure;
+  /** False in the plain view: the finished route, by day. */
+  live: boolean;
+}
+
+const { trail: t, live } = Astro.props;
+const { route } = t;
+---
+
+<figure class:list={['trail', live ? 'night' : 'day']} data-trail={live ? t.name : undefined}>
+  <div class="frame">
+    <img src={`/trails/${t.name}-${live ? 'night' : 'day'}.webp`} alt={t.alt} width={MAP_WIDTH} height={MAP_HEIGHT} loading="lazy" decoding="async" />
+    <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} aria-hidden="true">
+      {
+        ['edge', 'line'].map((kind) => (
+          <g class={kind}>
+            {route.parts.map((p) => (
+              <path d={p.d} pathLength="1" style={`--from:${p.from.toFixed(4)};--share:${p.share.toFixed(4)}`} />
+            ))}
+          </g>
+        ))
+      }
+      <circle class="end" cx={route.end[0].toFixed(1)} cy={route.end[1].toFixed(1)} r="13"></circle>
+      <circle class="start" cx={route.start[0].toFixed(1)} cy={route.start[1].toFixed(1)} r="13"></circle>
+    </svg>
+  </div>
+  <figcaption>{live && t.credit}</figcaption>
+</figure>
+
+<style>
+  .trail {
+    --draw: 4s;
+    margin: 2rem 0 0;
+  }
+
+  .night {
+    --route: #fff;
+    --edge: #0a1020;
+  }
+
+  .day {
+    --route: #c2281d;
+    --edge: #fff;
+  }
+
+  .frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+
+  img,
+  svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  path {
+    fill: none;
+    stroke: var(--route);
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .edge path {
+    stroke: var(--edge);
+    stroke-width: 17;
+  }
+
+  circle {
+    fill: var(--route);
+    stroke: var(--edge);
+    stroke-width: 6;
+  }
+
+  /* The start is a ring, so the two ends can be told apart. */
+  .start {
+    fill: var(--edge);
+    stroke: var(--route);
+  }
+
+  /* Hidden until it is seen, then drawn from the start; the far end's dot comes last. */
+  [data-state='waiting'] path,
+  [data-state='waiting'] .end {
+    visibility: hidden;
+  }
+
+  [data-state='drawing'] path {
+    stroke-dasharray: 1 1;
+    animation: draw calc(var(--draw) * var(--share)) linear calc(var(--draw) * var(--from)) both;
+  }
+
+  [data-state='drawing'] .end {
+    animation: arrive 0.3s ease var(--draw) both;
+  }
+
+  @keyframes draw {
+    /* Just over the length: a round end would show as a dot before the line starts. */
+    from {
+      stroke-dashoffset: 1;
+      visibility: hidden;
+    }
+    0.1% {
+      visibility: visible;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
+
+  figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: var(--ink-quiet);
+  }
+
+  figcaption:empty {
+    display: none;
+  }
+</style>

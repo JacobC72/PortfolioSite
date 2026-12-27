@@ -1,0 +1,22 @@
+{
+  "lake-district": {
+    "metres": 8420.2,
+    "north": 503379.1,
+    "west": 327437.9
+  },
+  "london-20k": {
+    "metres": 8401.6,
+    "north": 189397.1,
+    "west": 535254.7
+  },
+  "mam-tor": {
+    "metres": 4015.5,
+    "north": 385570.8,
+    "west": 412107.7
+  },
+  "moel-siabod-snowdon": {
+    "metres": 21404.7,
+    "north": 364088.2,
+    "west": 259266.7
+  }
+}

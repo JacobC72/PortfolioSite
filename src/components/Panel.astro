@@ -155,6 +155,8 @@ const home = activity
     padding: 0.5rem calc(var(--side) - 0.75rem);
     border-bottom: 1px solid rgb(232 236 246 / 0.12);
     background: var(--panel);
+    /* On dense screens the bar can stop a fraction short of the top, and text showed through there. */
+    box-shadow: 0 -2px 0 var(--panel);
   }
 
   .pill {

@@ -122,7 +122,7 @@ describe('hobby, learning and activity schemas', () => {
     expect(activitySchema.safeParse({ ...activity, summary: undefined }).success).toBe(true);
     expect(activitySchema.safeParse(activity).success).toBe(true);
     expect(activitySchema.safeParse({ ...activity, hobby: '' }).success).toBe(false);
-    // The day is never published, and a trail is a bare name in public/trails/.
+    // The day is never published, and a trail is a bare name in src/trails/routes/.
     expect(activitySchema.safeParse({ ...activity, date: '2026-01-05' }).success).toBe(false);
     expect(activitySchema.safeParse({ ...activity, trail: 'mam-tor' }).success).toBe(true);
     expect(activitySchema.safeParse({ ...activity, trail: '../raw/route.gpx' }).success).toBe(false);
@@ -186,7 +186,7 @@ describe('site schema', () => {
       climb: 'c',
       time: 't',
       count: { hiking: 'hikes' },
-      trail: { alt: '{title}: {figures}', scale: 'x{scale}', turnLeft: 'l', turnRight: 'r' },
+      trail: { alt: '{title}: {figures}' },
     },
     credits: {
       terrain: 'Contains OS data © Crown copyright',
@@ -198,8 +198,6 @@ describe('site schema', () => {
     const withTrail = (t: object) => siteSchema.safeParse({ ...site, hobbies: { ...site.hobbies, trail: { ...site.hobbies.trail, ...t } } }).success;
     expect(withTrail({})).toBe(true);
     expect(withTrail({ alt: 'A trail' })).toBe(false);
-    expect(withTrail({ scale: 'Taller' })).toBe(false);
-    expect(withTrail({ turnLeft: '' })).toBe(false);
     expect(siteSchema.safeParse({ ...site, credits: { ...site.credits, terrain: 'A map' } }).success).toBe(false);
     const { licence: _, ...unlicensed } = site.credits.milkyWay;
     expect(siteSchema.safeParse({ ...site, credits: { ...site.credits, milkyWay: unlicensed } }).success).toBe(false);

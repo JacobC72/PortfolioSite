@@ -123,11 +123,8 @@ export const activitySchema = z.object({
   hobby: z.string().min(1),
   /** The month only: the day is never published. */
   date: yearMonth,
-  /** Its trail in public/trails/, without ".json". A content test checks that it exists. */
-  trail: z.string().regex(/^[\w-]+$/, 'The name of a file in public/trails/, without .json').optional(),
-  /** How many times taller than life the trail's relief is drawn; its caption says so. Flat ground
-   * (a city run) needs more. */
-  heightScale: z.number().min(1).max(20).default(1.5),
+  /** Its trail in src/trails/routes/, without ".json". A content test checks that it exists. */
+  trail: z.string().regex(/^[\w-]+$/, 'The name of a file in src/trails/routes/, without .json').optional(),
   stats: z
     .object({
       distanceKm: z.number().positive().optional(),
@@ -313,14 +310,10 @@ export const siteSchema = z.object({
     time: z.string().min(1),
     /** What each hobby counts, by hobby id, e.g. "hikes". */
     count: z.record(z.string(), z.string().min(1)),
-    /** An activity's trail view (BW-2). */
+    /** An activity's map (BW-2). */
     trail: z.object({
       /** The still's text alternative: the activity's title and figures. */
       alt: z.string().includes('{title}').includes('{figures}'),
-      /** How much taller than life the relief is. */
-      scale: z.string().includes('{scale}'),
-      turnLeft: z.string().min(1),
-      turnRight: z.string().min(1),
     }),
   }),
 });

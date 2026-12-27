@@ -12,7 +12,7 @@ const copy = {
   climb: 'climb',
   time: 'time',
   count: { hiking: 'hikes', running: 'runs', swimming: 'swims' },
-  trail: { alt: '{title}: {figures}', scale: 'x{scale}', turnLeft: 'l', turnRight: 'r' },
+  trail: { alt: '{title}: {figures}' },
 };
 const t = (count: number, distanceKm: number, climbM: number) => ({ count, distanceKm, longestKm: 9.5, climbM, hours: 8.2 });
 const stats = {

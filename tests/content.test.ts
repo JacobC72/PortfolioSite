@@ -86,9 +86,9 @@ describe('content files', () => {
     const stats = hobbyStatsSchema.parse(JSON.parse(readFileSync(join(CONTENT, 'hobby-stats.json'), 'utf8')));
     for (const file of files('activities', '.mdx')) {
       const a = activitySchema.parse(frontMatter(file));
-      expect(existsSync(join(CONTENT, '..', '..', 'public', 'trails', `${a.trail}.json`)), `${file}: trail "${a.trail}"`).toBe(true);
-      for (const ext of ['bin', 'webp']) {
-        expect(existsSync(join(CONTENT, '..', '..', 'public', 'trails', `${a.trail}.${ext}`)), `${a.trail}.${ext} (npm run data:trails)`).toBe(true);
+      expect(existsSync(join(CONTENT, '..', 'trails', 'routes', `${a.trail}.json`)), `${file}: trail "${a.trail}"`).toBe(true);
+      for (const time of ['day', 'night']) {
+        expect(existsSync(join(CONTENT, '..', '..', 'public', 'trails', `${a.trail}-${time}.webp`)), `${a.trail}-${time}.webp (npm run data:maps)`).toBe(true);
       }
       const year = stats.years[a.date.slice(0, 4)]?.[a.hobby];
       expect(year, `${file}: no ${a.hobby} in ${a.date}`).toBeDefined();

@@ -25,7 +25,7 @@
     "data:og": "node scripts/data/og.mjs",
     "data:sky-sheet": "node scripts/data/sky-sheet.mjs",
     "data:hobbies": "node scripts/data/hobbies.mjs",
-    "data:trails": "node scripts/data/trails.mjs",
+    "data:maps": "python scripts/data/maps.py",
     "data:signpost": "node scripts/data/signpost.mjs",
     "size": "node scripts/bundle-size.mjs",
     "lighthouse": "lhci autorun",

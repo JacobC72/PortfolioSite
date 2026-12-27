@@ -115,6 +115,3 @@ hobbies:
   # The trail on an activity's page (BW-2).
   trail:
     alt: "The route of {title} over the hills it crosses: {figures}"
-    scale: Heights ×{scale}
-    turnLeft: Turn the trail left
-    turnRight: Turn the trail right
