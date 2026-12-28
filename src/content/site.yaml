@@ -44,6 +44,8 @@ plain:
   skip: Skip to the work
   contents: Sections
   back: Back
+  # Opens a hobby's activities; {activities} is its word under hobbies.count, e.g. hikes.
+  activities: See {activities}
 # The licence for the terrain (Open Government Licence v3) asks for these words.
 credits:
   terrain: Contains OS data © Crown copyright and database right 2026
@@ -97,8 +99,7 @@ panel:
     video: Demo video
     live: Try the demo
   explainer:
-    label: Explainer
-    fallback: This explainer is interactive. Open this page with JavaScript on to try it.
+    fallback: The slider needs JavaScript. Plain View has all the numbers in a table.
 # The figures on the Hobbies pages (BW-1). The numbers are in hobby-stats.json.
 hobbies:
   allTime: All time
@@ -118,3 +119,21 @@ hobbies:
   # The trail on an activity's page (BW-2).
   trail:
     alt: "The route of {title} over the hills it crosses: {figures}"
+# The interactive explainers' words and numbers (PG-2).
+explainers:
+  # Table 5.5 of the dissertation: search quality kept (nDCG@10 against no compression) at each size.
+  compression:
+    slider: Storage
+    size: "{times}× smaller"
+    axis: Search quality kept
+    method: Method
+    untested: not tested
+    methods:
+      - name: Averaging similar parts of the page
+        kept: [{ times: 2, percent: 98.9 }, { times: 4, percent: 95.6 }, { times: 8, percent: 92.1 }]
+      - name: Storing numbers less precisely
+        kept: [{ times: 2, percent: 100.3 }, { times: 16, percent: 89.7 }]
+      - name: Keeping fewer numbers (PCA)
+        kept: [{ times: 2, percent: 94.7 }, { times: 4, percent: 79.7 }, { times: 8, percent: 48.0 }]
+      - name: Shrinking the page image
+        kept: [{ times: 2, percent: 89.9 }, { times: 4, percent: 66.0 }, { times: 8, percent: 35.1 }]

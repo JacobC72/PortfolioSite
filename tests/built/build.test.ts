@@ -141,11 +141,11 @@ describe('the built site', () => {
     expect(image('research.html')).toBe(SITE + ogImage('research'));
     expect(image('sky.html')).toBe(SITE + ogImage('sky'));
     expect(image('index.html')).toBe(SITE + ogImage('home'));
-    expect(image('night.html')).toBe(SITE + ogImage('home'));
+    expect(image('night.html')).toBe(SITE + ogImage('night'));
   });
 
   it('has an image for every section in the sky', () => {
-    const shown = ogKeys.filter((k) => k === 'home' || k === 'sky' || existsSync(join(DIST, `${k}.html`)));
+    const shown = ogKeys.filter((k) => k === 'home' || k === 'night' || k === 'sky' || existsSync(join(DIST, `${k}.html`)));
     for (const k of shown) expect(existsSync(join('public', ogImage(k))), k).toBe(true);
   });
 

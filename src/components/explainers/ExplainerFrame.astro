@@ -1,16 +1,14 @@
 ---
-/** The frame every explainer sits in: a figure with a small label, the explainer, and a caption. */
+/** The frame every explainer sits in: a figure with the explainer and a caption. */
 interface Props {
   name: string;
   caption: string;
-  label: string;
 }
 
-const { name, caption, label } = Astro.props;
+const { name, caption } = Astro.props;
 ---
 
 <figure class="explainer" data-explainer={name}>
-  <p class="label" aria-hidden="true">{label}</p>
   <div class="stage"><slot /></div>
   <figcaption>{caption}</figcaption>
 </figure>
@@ -22,12 +20,6 @@ const { name, caption, label } = Astro.props;
     border: 1px solid rgb(var(--accent-rgb) / 0.25);
     border-radius: 4px;
     background: rgb(var(--rule) / 0.04);
-  }
-
-  .label {
-    margin: 0 0 0.75rem;
-    font-size: 0.88rem;
-    color: var(--accent);
   }
 
   .stage :global(.fallback) {
@@ -42,19 +34,112 @@ const { name, caption, label } = Astro.props;
     color: var(--ink-quiet);
   }
 
-  /* The stand-in explainer (src/explainers/Placeholder.tsx). */
-  .stage :global(.explainer-placeholder) {
+  /* The compression explainer (src/explainers/Compression.tsx). */
+  .stage :global(label) {
     display: grid;
-    gap: 0.75rem;
+    grid-template-columns: 1fr auto;
+    gap: 0.35rem 1rem;
+    align-items: baseline;
   }
 
-  .stage :global(.explainer-placeholder input) {
+  .stage :global(label strong) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stage :global(input[type='range']) {
+    grid-column: 1 / -1;
     width: 100%;
+    height: 1.75rem;
+    margin: 0;
     accent-color: var(--accent);
   }
 
-  .stage :global(.explainer-placeholder p) {
-    margin: 0;
+  .stage :global(.axis) {
+    margin: 1rem 0 0.6rem;
+    font-size: 0.88rem;
     color: var(--ink-quiet);
+  }
+
+  .stage :global(ul) {
+    display: grid;
+    gap: 0.8rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .stage :global(li) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.3rem 1rem;
+    margin: 0;
+  }
+
+  .stage :global(.kept) {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stage :global(.untested .kept) {
+    font-weight: 400;
+  }
+
+  .stage :global(.untested) {
+    color: var(--ink-quiet);
+  }
+
+  /* An empty bar would read as 0%. */
+  .stage :global(.untested .bar) {
+    visibility: hidden;
+  }
+
+  .stage :global(.bar) {
+    grid-column: 1 / -1;
+    height: 0.5rem;
+    background: rgb(var(--rule) / 0.12);
+  }
+
+  .stage :global(.bar span) {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.25s ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage :global(.bar span) {
+      transition: none;
+    }
+  }
+
+  /* The plain view's table (ExplainerStatic.astro). */
+  .stage :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stage :global(caption) {
+    padding-bottom: 0.5rem;
+    text-align: left;
+    color: var(--ink-quiet);
+  }
+
+  .stage :global(:is(th, td)) {
+    padding: 0.45rem 0 0.45rem 0.75rem;
+    border-top: 1px solid rgb(var(--rule) / 0.15);
+    text-align: right;
+    font-weight: 400;
+  }
+
+  .stage :global(th:first-child) {
+    padding-left: 0;
+    text-align: left;
+  }
+
+  .stage :global(thead th) {
+    font-weight: 700;
+    vertical-align: bottom;
   }
 </style>

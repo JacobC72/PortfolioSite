@@ -154,7 +154,7 @@ describe('site schema', () => {
     menu: { label: 'Menu', navLabel: 'Site', about: 'About', plainView: 'Plain view', back: 'Back' },
     portrait: { alt: 'a' },
     welcome: { greeting: 'g', heading: 'h', choose: 'c', plain: { title: 'p', text: 't' }, creative: { title: 'c', text: 't' } },
-    plain: { title: 't', description: 'd', skip: 's', contents: 'c', back: 'b' },
+    plain: { title: 't', description: 'd', skip: 's', contents: 'c', back: 'b', activities: 'See {activities}' },
     scene: { alt: 'A night sky over a mountain', unsupported: 'Your browser cannot show the scene' },
     nightPage: { title: 't', description: 'd' },
     skyPage: { title: 't', description: 'd' },
@@ -178,7 +178,20 @@ describe('site schema', () => {
       present: 'Present',
       links: { report: 'r', code: 'c', slides: 's', live: 'l' },
       demo: { video: 'v', live: 'l' },
-      explainer: { label: 'l', fallback: 'f' },
+      explainer: { fallback: 'f' },
+    },
+    explainers: {
+      compression: {
+        slider: 's',
+        size: '{times}x',
+        axis: 'a',
+        method: 'm',
+        untested: 'u',
+        methods: [
+          { name: 'A', kept: [{ times: 2, percent: 98.9 }] },
+          { name: 'B', kept: [{ times: 16, percent: 89.7 }] },
+        ],
+      },
     },
     hobbies: {
       allTime: 'a',
@@ -208,6 +221,15 @@ describe('site schema', () => {
     expect(siteSchema.safeParse({ ...site, credits: { ...site.credits, ground: 'A scan' } }).success).toBe(false);
     const { licence: _, ...unlicensed } = site.credits.milkyWay;
     expect(siteSchema.safeParse({ ...site, credits: { ...site.credits, milkyWay: unlicensed } }).success).toBe(false);
+  });
+
+  it('requires the compression explainer to have a size slot and real percentages (PG-2)', () => {
+    const c = site.explainers.compression;
+    const withCopy = (t: object) => siteSchema.safeParse({ ...site, explainers: { compression: { ...c, ...t } } }).success;
+    expect(withCopy({})).toBe(true);
+    expect(withCopy({ size: 'smaller' })).toBe(false);
+    expect(withCopy({ methods: [c.methods[0], { name: 'B', kept: [{ times: 2, percent: 921 }] }] })).toBe(false);
+    expect(withCopy({ methods: [c.methods[0], { name: 'B', kept: [] }] })).toBe(false);
   });
 
   it('requires the hobby figures copy, with its slots (BW-1)', () => {
@@ -263,6 +285,7 @@ describe('site schema', () => {
     const { plain: _plain, ...withoutPlain } = site;
     expect(siteSchema.safeParse(withoutPlain).success).toBe(false);
     expect(siteSchema.safeParse({ ...site, plain: { ...site.plain, back: '' } }).success).toBe(false);
+    expect(siteSchema.safeParse({ ...site, plain: { ...site.plain, activities: 'See' } }).success).toBe(false);
     expect(siteSchema.safeParse({ ...site, contact: { ...site.contact, github: '' } }).success).toBe(false);
   });
 

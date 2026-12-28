@@ -276,10 +276,57 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
     color: var(--ink-quiet);
   }
 
-  /* A hobby's activities: their own full-width rows under it. */
-  main :global(article > article) {
+  /* A hobby's activities: folded away, then their own full-width rows under it. */
+  main :global(article > .activities) {
     grid-column: 1 / -1;
     max-width: none;
+    margin-top: 1.4rem;
+  }
+
+  main :global(.activities > summary) {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: fit-content;
+    min-height: 2.75rem;
+    margin-left: 15rem;
+    padding: 0.3rem 1.2rem;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    color: var(--accent);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  main :global(.activities > summary::-webkit-details-marker) {
+    display: none;
+  }
+
+  main :global(.activities > summary:hover) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* A thin arrow, down to open and up to close. */
+  main :global(.activities > summary::after) {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: -0.25rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  main :global(.activities[open] > summary::after) {
+    margin-top: 0.25rem;
+    transform: rotate(-135deg);
+  }
+
+  main :global(.activities .trail) {
+    max-width: 28rem;
+    margin-top: 1.2rem;
   }
 
   /* Buttons: the demo filled, other links outlined. */
@@ -377,6 +424,10 @@ const contact = [...contactLinks(site), { label: site.marker.downloadCv, href: '
 
     main :global(article) {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    main :global(.activities > summary) {
+      margin-left: 0;
     }
 
     main :global(article > *),

@@ -1,7 +1,8 @@
 ---
 /**
  * PG-4: the plain view's other tabs, one page per section, with every item in full, read through the
- * same ItemBody as the panels. A hobby's activities follow it in full.
+ * same ItemBody as the panels. A hobby's activities follow it in full, folded away in a <details>
+ * (their maps are large).
  */
 import type { GetStaticPaths } from 'astro';
 import { getEntry, render } from 'astro:content';
@@ -35,12 +36,20 @@ function plainView(item: Item) {
   return item.collection === 'path' ? { ...v, context: undefined, summary: v.context } : v;
 }
 
+/** "See hikes": a hobby's own word for its activities. */
+function activitiesLabel(item: Item) {
+  const word = site.hobbies.count[item.entry.id];
+  if (!word) throw new Error(`site.yaml has no hobbies.count for ${item.entry.id}, which has activities`);
+  return site.plain.activities.replace('{activities}', word);
+}
+
 const items = await Promise.all(
   section.items.map(async (item) => ({
     view: plainView(item),
     id: `${item.collection}-${item.entry.id}`,
     // Path stops are YAML, with no body.
     Body: item.collection === 'path' ? null : (await render(item.entry)).Content,
+    open: item.collection === 'hobbies' && item.activities.length > 0 ? activitiesLabel(item) : '',
     activities:
       item.collection === 'hobbies'
         ? await Promise.all(
@@ -65,18 +74,23 @@ const items = await Promise.all(
     <h2 id={`${section.id}-title`}>{section.label}</h2>
     <p class="lead">{section.description}</p>
     {
-      items.map(({ view, id, Body, activities }) => (
+      items.map(({ view, id, Body, open, activities }) => (
         <article id={id} aria-labelledby={`${id}-title`}>
           <ItemBody view={view} titleId={`${id}-title`} level={3}>
             {Body && <Body components={{ h2: H4, Explainer: ExplainerStatic }} />}
           </ItemBody>
-          {activities.map((a) => (
-            <article id={a.id} aria-labelledby={`${a.id}-title`}>
-              <ItemBody view={a.view} titleId={`${a.id}-title`} level={4}>
-                <a.Body components={{ h2: H5 }} />
-              </ItemBody>
-            </article>
-          ))}
+          {open && (
+            <details class="activities">
+              <summary>{open}</summary>
+              {activities.map((a) => (
+                <article id={a.id} aria-labelledby={`${a.id}-title`}>
+                  <ItemBody view={a.view} titleId={`${a.id}-title`} level={4}>
+                    <a.Body components={{ h2: H5 }} />
+                  </ItemBody>
+                </article>
+              ))}
+            </details>
+          )}
         </article>
       ))
     }

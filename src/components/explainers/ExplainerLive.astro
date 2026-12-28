@@ -6,7 +6,7 @@
  * loads until it is needed. Without JavaScript the server render stays, with a short note.
  */
 import { getEntry } from 'astro:content';
-import Placeholder from '../../explainers/Placeholder';
+import Compression from '../../explainers/Compression';
 import { checkExplainer } from '../../explainers/names';
 import ExplainerFrame from './ExplainerFrame.astro';
 
@@ -21,7 +21,7 @@ const site = (await getEntry('site', 'site'))?.data;
 if (!site) throw new Error('src/content/site.yaml is missing');
 ---
 
-<ExplainerFrame name={which} caption={caption} label={site.panel.explainer.label}>
-  {which === 'placeholder' && <Placeholder client:visible />}
+<ExplainerFrame name={which} caption={caption}>
+  {which === 'compression' && <Compression copy={site.explainers.compression} client:visible />}
   <noscript><p class="fallback">{site.panel.explainer.fallback}</p></noscript>
 </ExplainerFrame>

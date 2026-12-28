@@ -228,6 +228,8 @@ export const siteSchema = z.object({
     contents: z.string().min(1),
     /** The link back to the opening page. */
     back: z.string().min(1),
+    /** The drop-down over a hobby's activities. */
+    activities: z.string().includes('{activities}'),
   }),
   /** The credit the OS terrain's licence asks for: under each trail, and at the foot of /plain. */
   credits: z.object({
@@ -295,9 +297,8 @@ export const siteSchema = z.object({
     }),
     /** A build's demo (PG-1): the video's accessible name, and the link to a live demo. */
     demo: z.object({ video: z.string().min(1), live: z.string().min(1) }),
-    /** A research page's interactive explainer (PG-2): its label, and the note shown in its place
-     * without JavaScript (and in the plain view). */
-    explainer: z.object({ label: z.string().min(1), fallback: z.string().min(1) }),
+    /** The note under a research page's interactive explainer without JavaScript (PG-2). */
+    explainer: z.object({ fallback: z.string().min(1) }),
   }),
   /** The figures on the Hobbies pages (BW-1); the numbers are in hobby-stats.json. */
   hobbies: z.object({
@@ -320,6 +321,27 @@ export const siteSchema = z.object({
     trail: z.object({
       /** The still's text alternative: the activity's title and figures. */
       alt: z.string().includes('{title}').includes('{figures}'),
+    }),
+  }),
+  /** The interactive explainers' words and numbers (PG-2). */
+  explainers: z.object({
+    /** How much search quality each way of shrinking the storage keeps (dissertation, Table 5.5). */
+    compression: z.object({
+      slider: z.string().min(1),
+      /** `{times}` is replaced by how many times smaller. */
+      size: z.string().includes('{times}'),
+      axis: z.string().min(1),
+      /** The heading over the methods' names in the plain view's table. */
+      method: z.string().min(1),
+      untested: z.string().min(1),
+      methods: z
+        .array(
+          z.object({
+            name: z.string().min(1),
+            kept: z.array(z.object({ times: z.number().int().min(2), percent: z.number().min(0).max(101) })).min(1),
+          }),
+        )
+        .min(2),
     }),
   }),
 });

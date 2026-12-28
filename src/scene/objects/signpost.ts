@@ -6,6 +6,7 @@
  */
 import {
   CustomBlending,
+  LinearMipmapLinearFilter,
   Mesh,
   MeshBasicNodeMaterial,
   OneFactor,
@@ -26,8 +27,9 @@ import type { Uniforms } from '../shaders/uniforms';
 export function buildSignpost(u: Uniforms): { mesh: Mesh; map: Texture } {
   const map = new Texture();
   map.colorSpace = SRGBColorSpace;
-  // The card is always shown near its own size, so mipmaps would only soften it.
-  map.generateMipmaps = false;
+  // The image is sharp enough for a phone's dense screen; mipmaps keep its grain from shimmering on others.
+  map.generateMipmaps = true;
+  map.minFilter = LinearMipmapLinearFilter;
 
   const texel = texture(map);
   // Darkened to sit in the night, except the light itself: the flame and the lit glass keep

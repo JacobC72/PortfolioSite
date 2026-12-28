@@ -98,11 +98,18 @@ test.describe('hobbies @hobbies', () => {
     expect(await focus(page)).toEqual(star);
   });
 
-  test('BW-2, PG-4: the plain view has each activity in full under its hobby', async ({ page }) => {
+  test('BW-2, PG-4: the plain view has each activity in full under its hobby, folded away', async ({ page }) => {
     await page.goto('/plain/hobbies');
-    await expect(page.locator('#hobbies-hiking > article h4.title')).toHaveCount(3);
-    await expect(page.locator('#hobbies-running > article h4.title')).toHaveCount(1);
-    await expect(page.locator('#activity-mam-tor .metrics dd').first()).toHaveText('12.2 km');
+    await expect(page.locator('#hobbies-hiking > details h4.title')).toHaveCount(3);
+    await expect(page.locator('#hobbies-running > details h4.title')).toHaveCount(1);
+    await expect(page.locator('details')).toHaveCount(2); // none for a hobby without activities
+    const distance = page.locator('#activity-mam-tor .metrics dd').first();
+    await expect(distance).toBeHidden();
+    await page.getByText('See hikes', { exact: true }).click();
+    await expect(distance).toBeVisible();
+    await expect(distance).toHaveText('12.2 km');
+    await page.getByText('See hikes', { exact: true }).click();
+    await expect(distance).toBeHidden();
   });
 
   test.describe('the flat map', () => {
@@ -146,6 +153,7 @@ test.describe('hobbies @hobbies', () => {
       await page.goto('/plain/hobbies');
       const maps = page.locator('img[src^="/trails/"]');
       await expect(maps).toHaveCount(4);
+      for (const fold of await page.locator('details > summary').all()) await fold.click();
       for (const img of await maps.all()) {
         await img.scrollIntoViewIfNeeded();
         await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(Number(await img.getAttribute('width')));

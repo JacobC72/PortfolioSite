@@ -14,8 +14,11 @@ const site = parse(readFileSync('src/content/site.yaml', 'utf8')) as {
   name: string;
   menu: { label: string; about: string; plainView: string };
   marker: { downloadCv: string };
+  explainers: { compression: { untested: string } };
   links: { email: string };
 };
+/** The explainer isn't on the dissertation's page at the moment; its tests run again once it is. */
+const hasExplainer = readFileSync('src/content/research/multimodal-rag.mdx', 'utf8').includes('<Explainer ');
 const SECTIONS = ['/research', '/projects', '/hobbies', '/path', '/learning'];
 
 /** Opens a sky route and waits until the live scene has replaced the poster. */
@@ -195,43 +198,47 @@ test.describe('templates @pages', () => {
       [root, selectors] as const,
     );
 
-  test('PG-1: a research page follows the design order, with the explainer after the problem', async ({ page }) => {
+  test('PG-1: a research page follows the design order, with any explainer after the problem', async ({ page }) => {
     await page.goto(`/research/multimodal-rag?${QUERY}`);
     const panel = '[data-panel="/research/multimodal-rag"]';
-    expect(await inDocumentOrder(page, panel, ['h1', '.summary', '.metrics', 'h2', '[data-explainer]', 'h2 ~ h2', '.tags'])).toBe('ok');
+    expect(await inDocumentOrder(page, panel, ['h1', '.summary', '.metrics', 'h2', ...(hasExplainer ? ['[data-explainer]'] : []), 'h2 ~ h2', '.tags'])).toBe('ok');
     // MDX curls the apostrophe (’); compare the words.
     const h2s = (await page.locator(`${panel} h2`).allTextContents()).map((t) => t.replaceAll('’', "'"));
     expect(h2s).toEqual(['The problem', 'Approach and key findings', "What I'd do next"]);
   });
 
   test('PG-2: the explainer loads its code only once it scrolls into view, then works', async ({ page }) => {
+    test.skip(!hasExplainer, 'the explainer is not on the page at the moment');
     // A short window, so the explainer starts below the panel's fold at both sizes.
     const size = page.viewportSize() ?? { width: 1440, height: 900 };
     await page.setViewportSize({ width: size.width, height: 520 });
     const loaded: string[] = [];
     page.on('request', (r) => {
-      if (/Placeholder\.[\w-]+\.js/.test(r.url())) loaded.push(r.url());
+      if (/Compression\.[\w-]+\.js/.test(r.url())) loaded.push(r.url());
     });
     await open(page, '/research/multimodal-rag');
-    const explainer = page.locator('[data-explainer="placeholder"]');
+    const explainer = page.locator('[data-explainer="compression"]');
     await expect(explainer).not.toBeInViewport();
     expect(loaded).toEqual([]);
     await explainer.scrollIntoViewIfNeeded();
     await expect(explainer.locator('[data-hydrated]')).toBeAttached();
     expect(loaded).toHaveLength(1);
-    // It is interactive: React follows the slider. It is the stand-in's only control (no bar).
-    await expect(explainer.locator('.explainer-placeholder > :not(input, p)')).toHaveCount(0);
-    await explainer.locator('input[type="range"]').fill('90');
-    await expect(explainer.locator('[data-value]')).toHaveAttribute('data-value', '90');
+    // The slider moves every method to that size: 2x, then 8x, where averaging holds up and PCA doesn't.
+    const kept = explainer.locator('.kept');
+    await expect(kept).toHaveText(['99%', '100%', '95%', '90%']);
+    await explainer.locator('input[type="range"]').fill('2');
+    await expect(explainer.locator('label strong')).toHaveText('8× smaller');
+    await expect(kept).toHaveText(['92%', site.explainers.compression.untested, '48%', '35%']);
   });
 
   test('PG-2: an explainer also hydrates in a panel opened in place', async ({ page, isMobile }) => {
+    test.skip(!hasExplainer, 'the explainer is not on the page at the moment');
     await open(page, '/sky');
     const s = page.locator('[data-star="/research/multimodal-rag"]');
     if (isMobile) await s.tap();
     if (isMobile) await s.tap();
     else await s.click();
-    const explainer = page.locator('[data-panel="/research/multimodal-rag"] [data-explainer="placeholder"]');
+    const explainer = page.locator('[data-panel="/research/multimodal-rag"] [data-explainer="compression"]');
     await explainer.scrollIntoViewIfNeeded();
     await expect(explainer.locator('[data-hydrated]')).toBeAttached();
   });
@@ -435,16 +442,19 @@ test.describe('without JavaScript @pages', () => {
     }
   });
 
-  test('PG-2: without JavaScript an explainer says it is interactive, here and in the plain view', async ({ page }) => {
+  test('PG-2: without JavaScript an explainer says so, and the plain view has all its numbers', async ({ page }) => {
+    test.skip(!hasExplainer, 'the explainer is not on the page at the moment');
     // Playwright's text matching skips <noscript>, so check the note's element is shown.
     const fallback = parse(readFileSync('src/content/site.yaml', 'utf8')).panel.explainer.fallback as string;
     await page.goto('/research/multimodal-rag');
-    const note = page.locator('[data-explainer="placeholder"] .fallback');
+    const note = page.locator('[data-explainer="compression"] .fallback');
     await note.scrollIntoViewIfNeeded();
     await expect(note).toBeVisible();
     expect(await note.evaluate((n) => n.textContent)).toBe(fallback);
     await page.goto('/plain/research');
-    await expect(page.locator('[data-explainer="placeholder"] .fallback')).toHaveText(fallback);
+    const rows = page.locator('[data-explainer="compression"] tbody tr');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.first().locator('td')).toHaveText(['99%', '96%', '92%', '–']);
   });
 });
 

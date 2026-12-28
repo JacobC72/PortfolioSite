@@ -1,6 +1,7 @@
 // The landing's signpost plate (LS-6): cuts the fingerpost out of a generated image on a flat
-// background and writes public/scene/signpost.webp with alpha. The scene draws it as a card in
-// the foreground; the HTML text is fitted onto its blank boards (src/scene/signpost.ts).
+// background and writes it with alpha to data/raw/signpost/. Then scripts/data/signpost.py finishes it
+// into public/scene/signpost.webp, which the scene draws as a card in the foreground; the HTML text is
+// fitted onto its blank boards (src/scene/signpost.ts).
 //
 // Keying: the background is one flat colour (taken from the border), but the darkest wood is
 // close to it, so a plain colour key would punch holes in the post. Instead, pixels far from the
@@ -9,10 +10,11 @@
 //
 // Usage: npm run data:signpost [source.png]
 // The source images are generated (Higgsfield) and kept out of git in docs/signpost/.
+import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const SOURCE = process.argv[2] ?? 'docs/signpost/739934c6-2e04-4466-b99f-c56db34cc30c.png';
-const OUT = 'public/scene/signpost.webp';
+const OUT = 'data/raw/signpost/cutout.webp';
 
 /** Boxes (source pixels) forced to background: the generator's watermark, and a stray stub of
  * the bottom arm poking out right of the post. Edit these when the source image changes. */
@@ -27,6 +29,7 @@ const HOLES = [{ x: 745, y: 525 }];
 const NEAR = 9;
 const FAR = 22;
 
+await mkdir('data/raw/signpost', { recursive: true });
 const { data, info } = await sharp(SOURCE).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 const { width: w, height: h } = info;
 const at = (x, y) => (y * w + x) * 3;

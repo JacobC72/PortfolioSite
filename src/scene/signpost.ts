@@ -9,7 +9,7 @@
  * frame and the page maps the text onto them (cardTransform).
  */
 
-/** The cut-out image, in its own pixels. */
+/** The cut-out image. Boards are measured in these pixels; the file itself has twice as many (scripts/data/signpost.py). */
 export const SIGNPOST_IMAGE = { src: '/scene/signpost.webp', width: 896, height: 1200 } as const;
 
 /** A text area on one board: a rectangle in image pixels, rotated `angle` degrees about its centre. */

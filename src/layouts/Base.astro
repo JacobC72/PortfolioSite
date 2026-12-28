@@ -55,7 +55,7 @@ const image = new URL(ogImage(og), Astro.site);
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content={String(OG_SIZE.width)} />
     <meta property="og:image:height" content={String(OG_SIZE.height)} />
-    <meta property="og:image:alt" content={site.scene.alt} />
+    <meta property="og:image:alt" content={og === 'home' ? site.portrait.alt : og === 'night' ? site.scene.alt : title} />
     <meta name="twitter:card" content="summary_large_image" />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>

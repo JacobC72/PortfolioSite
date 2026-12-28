@@ -1,9 +1,10 @@
 ---
 /**
- * PG-2, PG-4: an explainer in the plain view, which loads no JavaScript: the frame and caption,
- * with a note that it is interactive on the page itself.
+ * PG-2, PG-4: an explainer in the plain view, which loads no JavaScript: the same frame and caption,
+ * with all of its numbers in a table.
  */
 import { getEntry } from 'astro:content';
+import { stepsOf, valueAt } from '../../explainers/kept';
 import { checkExplainer } from '../../explainers/names';
 import ExplainerFrame from './ExplainerFrame.astro';
 
@@ -16,8 +17,31 @@ const { name, caption } = Astro.props;
 const which = checkExplainer(name);
 const site = (await getEntry('site', 'site'))?.data;
 if (!site) throw new Error('src/content/site.yaml is missing');
+const copy = site.explainers.compression;
+const steps = stepsOf(copy.methods);
 ---
 
-<ExplainerFrame name={which} caption={caption} label={site.panel.explainer.label}>
-  <p class="fallback">{site.panel.explainer.fallback}</p>
+<ExplainerFrame name={which} caption={caption}>
+  <table>
+    <caption>{copy.axis}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{copy.method}</th>
+        {steps.map((s) => <th scope="col">{copy.size.replace('{times}', String(s))}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        copy.methods.map((m) => (
+          <tr>
+            <th scope="row">{m.name}</th>
+            {steps.map((s) => {
+              const kept = valueAt(m, s);
+              return <td>{kept === undefined ? <span aria-label={copy.untested}>–</span> : `${kept}%`}</td>;
+            })}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
 </ExplainerFrame>
